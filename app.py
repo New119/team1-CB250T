@@ -22,9 +22,11 @@ def get_db():
 
 @app.route("/")
 def index():
-    """トップページ：落とし物の一覧を表示する"""
+    """トップページ：新しい落とし物から順に一覧を表示する"""
     conn = get_db()
-    items = conn.execute("SELECT * FROM items ORDER BY created_at DESC").fetchall()
+    items = conn.execute(
+        "SELECT * FROM items ORDER BY created_at DESC, id DESC"
+    ).fetchall()
     conn.close()
     return render_template("index.html", items=items)
 
