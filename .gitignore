@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# データベース（各自のPCで作成する）
+*.db
+
+# OS / エディタ
+.DS_Store
+.vscode/
+.idea/
