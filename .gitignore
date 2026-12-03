@@ -11,3 +11,7 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# アップロードされた画像
+static/uploads/*
+!static/uploads/.gitkeep

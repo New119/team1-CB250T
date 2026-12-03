@@ -3,18 +3,55 @@
 {% block content %}
 <h1>落とし物一覧</h1>
 
+<!-- 検索フォーム -->
+<form method="get" action="{{ url_for('index') }}" class="search">
+    <input type="text" name="q" value="{{ keyword }}" placeholder="キーワード（名前・場所・特徴）">
+    <select name="category">
+        <option value="">すべてのカテゴリー</option>
+        {% for c in categories %}
+            <option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+    </select>
+    <select name="status">
+        <option value="">すべての状態</option>
+        {% for s in statuses %}
+            <option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn">検索</button>
+</form>
+
+<!-- カテゴリーのボタン -->
+<div class="category-tags">
+    {% for c in categories %}
+        <a href="{{ url_for('index', category=c) }}"
+           class="tag {% if c == category %}active{% endif %}">{{ c }}</a>
+    {% endfor %}
+</div>
+
+<p class="count">{{ items|length }} 件</p>
+
 {% if items %}
     <ul class="item-list">
         {% for item in items %}
-        <li class="item-card">
-            <h2>{{ item.name }}</h2>
-            <p>カテゴリー：{{ item.category or "未設定" }}</p>
-            <p>場所：{{ item.place or "不明" }}</p>
-            <p>状態：{{ item.status }}</p>
+        <li>
+            <a href="{{ url_for('item_detail', item_id=item.id) }}" class="item-card">
+                {% if item.image %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}" alt="{{ item.name }}">
+                {% else %}
+                    <div class="no-image">画像なし</div>
+                {% endif %}
+                <div class="item-body">
+                    <span class="status {% if item.status == '返却済み' %}returned{% endif %}">{{ item.status }}</span>
+                    <h2>{{ item.name }}</h2>
+                    <p>{{ item.category }} ／ {{ item.place or "場所不明" }}</p>
+                    <p class="date">{{ item.found_date or item.created_at[:10] }}</p>
+                </div>
+            </a>
         </li>
         {% endfor %}
     </ul>
 {% else %}
-    <p class="empty">まだ落とし物は登録されていません。</p>
+    <p class="empty">該当する落とし物はありません。</p>
 {% endif %}
 {% endblock %}

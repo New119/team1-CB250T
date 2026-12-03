@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}マイページ{% endblock %}
+
+{% block content %}
+<h1>マイページ</h1>
+<p>{{ g.user.name }} さん（ID: {{ g.user.login_id }}）</p>
+
+<!-- 6. 通知 -->
+<section class="box">
+    <h2>通知</h2>
+    {% if notifications %}
+        <ul class="notifications">
+            {% for n in notifications %}
+                <li class="{% if not n.is_read %}unread{% endif %}">
+                    {% if n.item_id %}
+                        <a href="{{ url_for('item_detail', item_id=n.item_id) }}">{{ n.message }}</a>
+                    {% else %}
+                        {{ n.message }}
+                    {% endif %}
+                    <span class="date">{{ n.created_at }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="empty">通知はありません。</p>
+    {% endif %}
+</section>
+
+<!-- 探し物の登録 -->
+<section class="box">
+    <h2>探している物</h2>
+    <p class="hint">条件に合う落とし物が登録されると通知が届きます。</p>
+    <form method="post" action="{{ url_for('wanted_add') }}" class="inline-form">
+        <input type="text" name="keyword" placeholder="キーワード（例: 財布）">
+        <select name="category">
+            <option value="">すべてのカテゴリー</option>
+            {% for c in categories %}
+                <option value="{{ c }}">{{ c }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">追加</button>
+    </form>
+
+    {% if wanted %}
+        <ul class="wanted-list">
+            {% for w in wanted %}
+                <li>
+                    {{ w.keyword or "（キーワードなし）" }} ／ {{ w.category or "すべてのカテゴリー" }}
+                    <form method="post" action="{{ url_for('wanted_delete', wanted_id=w.id) }}">
+                        <button type="submit" class="btn-small">削除</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+
+<!-- 自分が登録した落とし物 -->
+<section class="box">
+    <h2>自分が登録した落とし物</h2>
+    {% if my_items %}
+        <ul class="wanted-list">
+            {% for item in my_items %}
+                <li>
+                    <a href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.name }}</a>
+                    <span class="status {% if item.status == '返却済み' %}returned{% endif %}">{{ item.status }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="empty">まだ登録していません。</p>
+    {% endif %}
+</section>
+{% endblock %}

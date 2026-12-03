@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }}{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('index') }}">← 一覧に戻る</a></p>
+
+<div class="detail">
+    {% if item.image %}
+        <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}" alt="{{ item.name }}" class="detail-image">
+    {% endif %}
+
+    <div>
+        <span class="status {% if item.status == '返却済み' %}returned{% endif %}">{{ item.status }}</span>
+        <h1>{{ item.name }}</h1>
+        <table class="detail-table">
+            <tr><th>カテゴリー</th><td>{{ item.category }}</td></tr>
+            <tr><th>拾った場所</th><td>{{ item.place or "不明" }}</td></tr>
+            <tr><th>拾った日</th><td>{{ item.found_date or "不明" }}</td></tr>
+            <tr><th>特徴・詳細</th><td class="pre">{{ item.description or "なし" }}</td></tr>
+            <tr><th>登録者</th><td>{{ item.owner_name }}</td></tr>
+            <tr><th>登録日時</th><td>{{ item.created_at }}</td></tr>
+        </table>
+    </div>
+</div>
+
+{% if g.user and g.user.id == item.user_id %}
+    <!-- 8. 返却状況管理（登録者だけ） -->
+    <section class="box">
+        <h2>返却状況の変更</h2>
+        <form method="post" action="{{ url_for('item_status', item_id=item.id) }}" class="inline-form">
+            <select name="status">
+                {% for s in statuses %}
+                    <option value="{{ s }}" {% if s == item.status %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn">変更</button>
+        </form>
+    </section>
+{% endif %}
+
+<!-- 7. 問い合わせ -->
+<section class="box">
+    <h2>問い合わせ</h2>
+    {% if g.user %}
+        {% if inquiries %}
+            <ul class="messages">
+                {% for q in inquiries %}
+                    <li class="{% if q.user_id == item.user_id %}from-owner{% endif %}">
+                        <div class="meta">{{ q.user_name }}（{{ q.login_id }}）・{{ q.created_at }}</div>
+                        <div class="pre">{{ q.message }}</div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="empty">まだ問い合わせはありません。</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('item_inquiry', item_id=item.id) }}" class="form">
+            <textarea name="message" rows="3" required
+                placeholder="{% if g.user.id == item.user_id %}返信を書く{% else %}例: 私の財布だと思います。中に学生証が入っています。{% endif %}"></textarea>
+            <button type="submit" class="btn">送信</button>
+        </form>
+    {% else %}
+        <p><a href="{{ url_for('login', next=request.path) }}">ログイン</a>すると問い合わせできます。</p>
+    {% endif %}
+</section>
+{% endblock %}

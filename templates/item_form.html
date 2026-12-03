@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}落とし物を登録{% endblock %}
+
+{% block content %}
+<h1>落とし物を登録</h1>
+
+<!-- 画像を送るときは enctype="multipart/form-data" が必要 -->
+<form method="post" enctype="multipart/form-data" class="form">
+    <label>名前 <span class="required">必須</span>
+        <input type="text" name="name" placeholder="例: 黒い財布" required>
+    </label>
+
+    <label>カテゴリー <span class="required">必須</span>
+        <select name="category" required>
+            <option value="">選んでください</option>
+            {% for c in categories %}
+                <option value="{{ c }}">{{ c }}</option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>拾った場所
+        <input type="text" name="place" placeholder="例: 2階 図書室">
+    </label>
+
+    <label>拾った日
+        <input type="date" name="found_date">
+    </label>
+
+    <label>特徴・詳細
+        <textarea name="description" rows="4" placeholder="色・ブランド・中身など"></textarea>
+    </label>
+
+    <label>写真（png / jpg / gif / webp、5MBまで）
+        <input type="file" name="image" accept="image/*">
+    </label>
+
+    <button type="submit" class="btn">登録する</button>
+</form>
+{% endblock %}
