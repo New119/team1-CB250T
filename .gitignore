@@ -11,3 +11,7 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# アップロードされた写真（各自のPCだけに保存）
+static/uploads/*
+!static/uploads/.gitkeep
