@@ -202,10 +202,14 @@ def item_new():
         description = request.form["description"].strip()
 
         if not name or category not in CATEGORIES:
-            flash("名前とカテゴリーは必須です。")
+            flash("名前・カテゴリー・写真は必須です。")
             return render_template("item_form.html", categories=CATEGORIES)
 
         image = save_image(request.files.get("image"))
+        if image is None:
+            flash("写真は必須です（png / jpg / gif / webp）。")
+            return render_template("item_form.html", categories=CATEGORIES)
+
         db = get_db()
         cur = db.execute(
             """INSERT INTO items (user_id, name, category, place, found_date, description, image)
