@@ -1,0 +1,63 @@
+/* ===== 全体 ===== */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Hiragino Sans", "Meiryo", sans-serif;
+    background-color: #f5f7fa;
+    color: #333;
+}
+
+/* ===== ヘッダー ===== */
+.header {
+    background-color: #2c7be5;
+    padding: 16px 24px;
+}
+
+.logo {
+    color: #fff;
+    font-size: 20px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+/* ===== メイン ===== */
+.container {
+    max-width: 900px;
+    margin: 24px auto;
+    padding: 0 16px;
+}
+
+/* ===== 落とし物カード ===== */
+.item-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.item-card {
+    background-color: #fff;
+    border-radius: 8px;
+    padding: 16px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.item-card h2 {
+    margin-top: 0;
+    font-size: 18px;
+}
+
+.empty {
+    color: #888;
+}
+
+/* ===== フッター ===== */
+.footer {
+    text-align: center;
+    color: #888;
+    padding: 24px;
+}
