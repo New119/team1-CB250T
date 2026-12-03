@@ -1,0 +1,100 @@
+
+{% extends "base.html" %}
+
+{% block title %}落とし物登録{% endblock %}
+
+{% block content %}
+
+<section class="form-section">
+    <h1>落とし物登録</h1>
+    <p class="form-description">
+        拾った落とし物の情報を入力してください。
+    </p>
+
+    <form method="POST" enctype="multipart/form-data"
+          class="item-form">
+
+        <div class="form-group">
+            <label for="name">
+                落とし物の名前 <span class="required">必須</span>
+            </label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="例：黒色の筆箱"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="category">
+                カテゴリー <span class="required">必須</span>
+            </label>
+            <select id="category" name="category" required>
+                <option value="">選択してください</option>
+                <option value="財布">財布</option>
+                <option value="スマホ">スマホ</option>
+                <option value="鍵">鍵</option>
+                <option value="文房具">文房具</option>
+                <option value="その他">その他</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="place">
+                発見場所 <span class="required">必須</span>
+            </label>
+            <input
+                type="text"
+                id="place"
+                name="place"
+                placeholder="例：2階の廊下"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="found_date">
+                発見日 <span class="required">必須</span>
+            </label>
+            <input
+                type="date"
+                id="found_date"
+                name="found_date"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="description">特徴</label>
+            <textarea
+                id="description"
+                name="description"
+                rows="4"
+                placeholder="色や形などの特徴を入力してください"
+            ></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="image">写真</label>
+            <input
+                type="file"
+                id="image"
+                name="image"
+                accept="image/*"
+            >
+        </div>
+
+        <p class="form-note">
+            ※「必須」と表示されている項目は入力してください。
+        </p>
+
+        <button type="submit" class="submit-button">
+            登録する
+        </button>
+
+    </form>
+</section>
+
+{% endblock %}
