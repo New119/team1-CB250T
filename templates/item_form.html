@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+{# ※ 動作確認用の仮フォームです。見た目は #10（フロントエンド）で作り直してください。
+   ・部品の name（name / category / place / found_date / description / image）は app.py とそろえること
+   ・エラーは errors（文字列のリスト）、入力済みの値は form で渡しています #}
+<h1>落とし物を登録（仮）</h1>
+
+{% for e in errors %}
+    <p style="color:red">{{ e }}</p>
+{% endfor %}
+
+<form method="post" enctype="multipart/form-data">
+    <p>名前（必須） <input type="text" name="name" value="{{ form.name if form }}"></p>
+    <p>カテゴリー（必須）
+        <select name="category">
+            <option value="">選んでください</option>
+            {% for c in categories %}
+                <option {% if form and form.category == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </p>
+    <p>場所 <input type="text" name="place" value="{{ form.place if form }}"></p>
+    <p>拾った日 <input type="date" name="found_date" value="{{ form.found_date if form }}"></p>
+    <p>特徴 <textarea name="description">{{ form.description if form }}</textarea></p>
+    <p>写真（必須） <input type="file" name="image" accept="image/*"></p>
+    <button type="submit">登録</button>
+</form>
+{% endblock %}
