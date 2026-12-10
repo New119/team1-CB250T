@@ -25,6 +25,37 @@
     </div>
 </form>
 
+
+{% set selected_category = request.args.get('category', '') %}
+
+<form action="{{ url_for('index') }}" method="get" class="search-form">
+    <input type="hidden" name="q" value="{{ search_keyword }}">
+
+    <label for="category" class="search-label">カテゴリーで検索</label>
+    <div class="search-controls">
+        <select id="category" name="category" class="search-input">
+            <option value="">すべてのカテゴリー</option>
+            {% for category in [
+                "財布", "スマホ・電子機器", "鍵", "文房具",
+                "教科書・ノート", "衣類", "傘", "水筒",
+                "カード・定期券", "その他"
+            ] %}
+            <option value="{{ category }}"
+                {% if selected_category == category %}selected{% endif %}>
+                {{ category }}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="button search-button">
+            絞り込む
+        </button>
+        {% if selected_category %}
+        <a href="{{ url_for('index') }}" class="search-reset">解除</a>
+        {% endif %}
+    </div>
+</form>
+
+
 {% if search_keyword %}
     <p class="list-count" role="status" aria-live="polite">
         「{{ search_keyword }}」の検索結果：{{ items|length }} 件
