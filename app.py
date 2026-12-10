@@ -5,14 +5,24 @@
     python app.py       # アプリを起動 → http://127.0.0.1:5000
 """
 import os
+import secrets
 import sqlite3
 import uuid
+from functools import wraps
 
-from flask import Flask, abort, redirect, render_template, request, url_for
+from flask import (Flask, abort, flash, redirect, render_template, request,
+                   session, url_for)
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 写真は 5MB まで
+# SECRET_KEY は環境変数で指定する。未指定のローカル開発時は起動ごとに安全な値を生成する。
+# 再起動後もログイン状態を維持したい場合は、同じ SECRET_KEY を設定する。
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
 
 DATABASE = "lost_and_found.db"
 UPLOAD_FOLDER = os.path.join("static", "uploads")
@@ -20,12 +30,26 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}  # 許可する拡張
 CATEGORIES = ["財布", "スマホ・電子機器", "鍵", "文房具", "教科書・ノート",
               "衣類", "傘", "水筒", "カード・定期券", "その他"]
 
+# 管理者パスワードはソースコードに書かず、環境変数から読み込む。
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+
 
 def get_db():
     """データベースに接続する（結果を辞書のように扱えるようにする）"""
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def admin_required(view):
+    """管理者以外が管理機能へアクセスすることを防ぐデコレーター"""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("is_admin"):
+            flash("この操作は管理者のみ利用できます。ログインしてください。")
+            return redirect(url_for("admin_login"))
+        return view(*args, **kwargs)
+    return wrapped
 
 
 @app.route("/")
@@ -59,16 +83,17 @@ def index():
 def get_item(item_id):
     """id を指定して落とし物を1件取り出す（見つからなければ None）"""
     conn = get_db()
-    item = conn.execute(
-        "SELECT * FROM items WHERE id = ?", (item_id,)
-    ).fetchone()
-    conn.close()
-    return item
+    try:
+        return conn.execute(
+            "SELECT * FROM items WHERE id = ?", (item_id,)
+        ).fetchone()
+    finally:
+        conn.close()
 
 
 @app.route("/items/<int:item_id>")
 def item_detail(item_id):
-    """落とし物の詳細ページ"""
+    """落とし物の詳細ページ（受け取る側もログインなしで利用できる）"""
     item = get_item(item_id)
     if item is None:
         abort(404)  # 存在しない id → 404 ページ
@@ -102,9 +127,10 @@ def save_image(file):
     return filename
 
 
-@app.route("/items/new", methods=["GET", "POST"])
+@app.route("/admin/items/new", methods=["GET", "POST"])
+@admin_required
 def item_new():
-    """落とし物の登録"""
+    """管理者専用の落とし物登録"""
     # GET：フォームを表示するだけ
     if request.method == "GET":
         return render_template("item_form.html", categories=CATEGORIES)
@@ -137,16 +163,19 @@ def item_new():
 
     # データベースに保存する（値は ? で渡す → SQLインジェクション対策）
     conn = get_db()
-    conn.execute(
-        """INSERT INTO items (name, category, place, found_date, description, image)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (name, category, place, found_date, description, image),
-    )
-    conn.commit()  # ← これを忘れると保存されない！
-    conn.close()
+    try:
+        conn.execute(
+            """INSERT INTO items (name, category, place, found_date, description, image)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (name, category, place, found_date, description, image),
+        )
+        conn.commit()  # ← これを忘れると保存されない！
+    finally:
+        conn.close()
 
-    # 登録できたら一覧ページへ
-    return redirect(url_for("index"))
+    # 登録できたら管理者用一覧ページへ
+    flash("落とし物を登録しました。")
+    return redirect(url_for("admin_index"))
 
 
 @app.errorhandler(413)
@@ -154,6 +183,85 @@ def file_too_large(error):
     """写真が 5MB を超えたとき"""
     return render_template("item_form.html", categories=CATEGORIES,
                            errors=["写真は 5MB 以下にしてください。"]), 413
+
+
+# =====================================================================
+# 管理者ログイン・管理画面・削除
+# テンプレートとの約束：
+#   ・管理者ログイン状態 … session["is_admin"] が True
+#   ・admin/login.html には errors（文字列のリスト）を渡す
+#   ・admin/index.html には items を渡す
+#   ・処理結果は flash() で通知する
+# =====================================================================
+
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    """管理者ログイン。パスワードは環境変数 ADMIN_PASSWORD と照合する"""
+    errors = []
+
+    if session.get("is_admin"):
+        return redirect(url_for("admin_index"))
+
+    if request.method == "POST":
+        submitted_password = request.form.get("password", "")
+
+        if not ADMIN_PASSWORD:
+            errors.append(
+                "管理者パスワードが未設定です。環境変数 ADMIN_PASSWORD を設定してください。"
+            )
+        elif secrets.compare_digest(submitted_password.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8")):
+            # 古いセッション値を破棄してからログイン状態を設定する
+            session.clear()
+            session["is_admin"] = True
+            flash("管理者としてログインしました。")
+            return redirect(url_for("admin_index"))
+        else:
+            errors.append("パスワードが違います。")
+
+    return render_template("admin/login.html", errors=errors)
+
+
+@app.route("/admin/logout")
+def admin_logout():
+    """管理者ログアウト"""
+    session.clear()
+    flash("ログアウトしました。")
+    return redirect(url_for("index"))
+
+
+@app.route("/admin")
+@admin_required
+def admin_index():
+    """管理者用の落とし物一覧"""
+    conn = get_db()
+    try:
+        items = conn.execute(
+            "SELECT * FROM items ORDER BY created_at DESC, id DESC"
+        ).fetchall()
+    finally:
+        conn.close()
+    return render_template("admin/index.html", items=items)
+
+
+@app.route("/admin/items/<int:item_id>/delete", methods=["POST"])
+@admin_required
+def admin_item_delete(item_id):
+    """管理者専用の削除。存在しない ID は 404 を返す"""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "DELETE FROM items WHERE id = ?", (item_id,)
+        )
+        if cursor.rowcount == 0:
+            conn.rollback()
+            abort(404)
+        conn.commit()
+    finally:
+        conn.close()
+
+    # 画像ファイルの削除は親 Issue #37 で運用方針が未決定のため、ここでは行わない。
+    flash("落とし物を削除しました。")
+    return redirect(url_for("admin_index"))
 
 
 if __name__ == "__main__":

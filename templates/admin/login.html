@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}管理者ログイン{% endblock %}
+
+{% block content %}
+<section class="form-section">
+    <h1>管理者ログイン</h1>
+    <p class="form-description">
+        落とし物の登録・削除は管理者のみ行えます。
+    </p>
+
+    {% if errors %}
+    <div class="error-box" role="alert">
+        <ul>
+            {% for e in errors %}
+            <li>{{ e }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <form method="post" class="item-form">
+        <div class="form-group">
+            <label for="password">
+                パスワード <span class="required">必須</span>
+            </label>
+            <input type="password" id="password" name="password"
+                   autocomplete="current-password" required autofocus>
+        </div>
+
+        <button type="submit" class="submit-button">ログイン</button>
+    </form>
+
+    <p class="form-back"><a href="{{ url_for('index') }}" class="back-link">← 一覧へ戻る</a></p>
+</section>
+{% endblock %}

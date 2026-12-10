@@ -23,5 +23,12 @@
     </table>
 
     <p class="note">※ 持ち主確認のため、特徴の細かい部分は掲載していない場合があります。</p>
+
+    {# 削除ボタンは管理者にだけ表示する #}
+    {% if session.get('is_admin') %}
+    <div class="admin-actions">
+        {% include "admin/_delete_button.html" %}
+    </div>
+    {% endif %}
 </article>
 {% endblock %}

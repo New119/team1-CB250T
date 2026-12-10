@@ -6,20 +6,47 @@
     <title>{% block title %}落とし物マッチング{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-    <header class="header">
-        <a href="{{ url_for('index') }}" class="logo">落とし物マッチング</a>
+{# 管理者としてログイン中は theme-admin を付けて、画面全体をオレンジ基調にする #}
+<body class="{{ 'theme-admin' if session.get('is_admin') else '' }}">
+    {# 管理者としてログイン中は、ヘッダーの色とメニューを管理者用に切り替える #}
+    {% if session.get('is_admin') %}
+    <header class="header header-admin">
+        <div class="header-title">
+            <a href="{{ url_for('admin_index') }}" class="logo">落とし物マッチング</a>
+            <span class="admin-badge">管理者</span>
+        </div>
         <nav class="nav">
+            <a href="{{ url_for('admin_index') }}">管理画面</a>
             <a href="{{ url_for('item_new') }}">落とし物を登録</a>
+            <a href="{{ url_for('index') }}">利用者の画面</a>
+            <a href="{{ url_for('admin_logout') }}">ログアウト</a>
         </nav>
     </header>
+    {% else %}
+    <header class="header">
+        <a href="{{ url_for('index') }}" class="logo">落とし物マッチング</a>
+    </header>
+    {% endif %}
 
     <main class="container">
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        <div class="flash-box" role="status">
+            {% for m in messages %}
+            <p>{{ m }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
         {% block content %}{% endblock %}
     </main>
 
     <footer class="footer">
         <p>&copy; team1-CB250T</p>
+        {% if not session.get('is_admin') %}
+        <p><a href="{{ url_for('admin_login') }}" class="admin-login-link">管理者の方はこちら</a></p>
+        {% endif %}
     </footer>
 </body>
 </html>

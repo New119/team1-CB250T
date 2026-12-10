@@ -57,19 +57,23 @@
 
 ```
 .
-├── app.py            # アプリ本体（URLごとの処理を書く）
-├── init_db.py        # データベースを作るスクリプト
-├── schema.sql        # テーブルの定義
-├── requirements.txt  # 必要な Python ライブラリ
-├── templates/        # HTML ファイル
-│   ├── base.html     #   全ページ共通のレイアウト
-│   ├── index.html    #   トップページ（落とし物一覧）
-│   ├── item_form.html   # 落とし物の登録フォーム
-│   ├── item_detail.html # 落とし物の詳細
-│   └── 404.html      #   見つからないときのページ
+├── app.py                # アプリ本体（URLごとの処理を書く）
+├── init_db.py            # データベースを作るスクリプト
+├── schema.sql            # テーブルの定義
+├── requirements.txt      # 必要な Python ライブラリ
+├── templates/
+│   ├── base.html         # 全ページ共通のレイアウト
+│   ├── index.html        # 受け取る側の一覧・検索
+│   ├── item_form.html    # 管理者用の登録フォーム
+│   ├── item_detail.html  # 落とし物の詳細
+│   ├── 404.html          # 見つからないときのページ
+│   └── admin/
+│       ├── login.html    # 管理者ログイン
+│       ├── index.html    # 管理者用一覧
+│       └── _delete_button.html # 削除ボタン
 └── static/
     └── css/
-        └── style.css # デザイン
+        └── style.css     # デザイン
 ```
 
 ## 環境構築（最初の1回だけ）
@@ -111,13 +115,42 @@
 
 ## アプリの起動
 
+管理者ログインを使う場合は、起動前に環境変数を設定してください。パスワードや秘密鍵はソースコードや GitHub に書き込まないでください。
+
+まず、秘密鍵を1回生成します。
+
 ```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+表示された値を控え、次のように設定します（値は自分で決めたもの・生成したものに置き換えてください）。
+
+Windows（PowerShell）:
+
+```powershell
+$env:ADMIN_PASSWORD = "管理者用のパスワード"
+$env:SECRET_KEY = "生成した秘密鍵"
 python app.py
 ```
 
+Mac / Linux:
+
+```bash
+export ADMIN_PASSWORD="管理者用のパスワード"
+export SECRET_KEY="生成した秘密鍵"
+python app.py
+```
+
+- `ADMIN_PASSWORD`：管理者ログイン画面で使うパスワードです。アプリ起動時に読み込まれます。
+- `SECRET_KEY`：ログイン状態を保持するセッションCookieの署名に使います。同じ値を継続して使ってください。
+- `SECRET_KEY` が未設定の場合、起動時に一時的な秘密鍵を自動生成します。その場合、アプリを再起動するとログイン状態は無効になります。
+- `ADMIN_PASSWORD` が未設定の場合、管理者ログインはできません。
+
 ブラウザで http://127.0.0.1:5000 を開くと表示されます。止めるときはターミナルで `Ctrl + C`。
 
-※ 2回目以降は「仮想環境を有効にする」→「python app.py」だけでOKです。
+受け取る側は一覧・詳細・検索をログインなしで利用できます。管理者は画面下部の「管理者の方はこちら」からログインしてください。登録画面は `/admin/items/new`、管理画面は `/admin` で、どちらも管理者ログインが必要です。
+
+※ 2回目以降は「仮想環境を有効にする」→「環境変数を設定する」→「python app.py」の順で起動します。
 ※ `schema.sql` を変更したら `python init_db.py` を再実行してください（データは消えます）。
 
 ## 開発の進め方
@@ -137,4 +170,3 @@ python app.py
 
 > 💡 **答え合わせ用ブランチ**：全機能を実装した見本が `claude/relaxed-mayer-qpgi64` ブランチにあります。
 > まずは自分で書いてみて、行き詰まったときや完成後の比較に使ってください（このブランチは main にマージしません）。
-
