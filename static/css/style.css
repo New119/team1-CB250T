@@ -644,3 +644,227 @@ body {
         width: 100%;
     }
 }
+
+/* ===== 問い合わせ ===== */
+.inquiry-section {
+    margin-top: 24px;
+    padding: 24px;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.inquiry-section h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.inquiry-help,
+.inquiry-empty {
+    color: #666;
+    font-size: 14px;
+    margin: 0 0 16px;
+}
+
+.inquiry-thread {
+    margin-bottom: 20px;
+    padding: 16px;
+    border: 1px solid #e3e6ea;
+    border-radius: 8px;
+    scroll-margin-top: 16px;
+}
+
+/* 通知のリンクから飛んできたスレッドを目立たせる */
+.inquiry-thread:target {
+    border-color: #2c7be5;
+    box-shadow: 0 0 0 2px rgba(44, 123, 229, 0.15);
+}
+
+.inquiry-thread-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.inquiry-date {
+    margin-left: auto;
+    color: #888;
+    font-weight: normal;
+    font-size: 12px;
+}
+
+.inquiry-new {
+    padding: 1px 8px;
+    background-color: #d93025;
+    color: #fff;
+    border-radius: 999px;
+    font-size: 12px;
+}
+
+/* メッセージ（自分は右・相手は左の吹き出し） */
+.message-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.message {
+    max-width: 80%;
+    padding: 8px 12px;
+    border-radius: 10px;
+}
+
+.message-other {
+    align-self: flex-start;
+    background-color: #f1f3f5;
+}
+
+.message-mine {
+    align-self: flex-end;
+    background-color: #e3f0ff;
+}
+
+.message-sender {
+    display: block;
+    font-size: 12px;
+    font-weight: bold;
+    color: #555;
+}
+
+.message-body {
+    margin: 4px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.message-date {
+    display: block;
+    font-size: 11px;
+    color: #888;
+    text-align: right;
+}
+
+/* 返信・新規問い合わせのフォーム */
+.inquiry-form {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.inquiry-form textarea,
+.inquiry-new-form textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 15px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+.inquiry-form .button {
+    flex-shrink: 0;
+}
+
+.inquiry-new-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.inquiry-new-form label {
+    font-weight: bold;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* 管理画面の通知欄 */
+.notice-box {
+    margin-top: 20px;
+    padding: 16px 20px;
+    background-color: #fff;
+    border-left: 4px solid #d9480f;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.notice-box h2 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.notice-count {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 7px;
+    background-color: #d93025;
+    color: #fff;
+    border-radius: 999px;
+    font-size: 13px;
+    text-align: center;
+}
+
+.notice-list {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.notice-list li {
+    margin: 4px 0;
+}
+
+.notice-list a {
+    color: #d9480f;
+}
+
+.notice-date {
+    margin-left: 8px;
+    color: #888;
+    font-size: 12px;
+}
+
+.notice-help {
+    margin: 8px 0 0;
+    color: #888;
+    font-size: 13px;
+}
+
+/* 管理者画面での問い合わせの色（オレンジ基調に合わせる） */
+.theme-admin .message-mine {
+    background-color: #fff0e6;
+}
+
+.theme-admin .inquiry-thread:target {
+    border-color: #d9480f;
+    box-shadow: 0 0 0 2px rgba(217, 72, 15, 0.15);
+}
+
+@media (max-width: 600px) {
+    .inquiry-section {
+        padding: 16px;
+    }
+
+    .message {
+        max-width: 92%;
+    }
+
+    .inquiry-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
