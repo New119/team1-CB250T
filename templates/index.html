@@ -71,7 +71,9 @@
             <a href="{{ url_for('index') }}" class="button">検索条件をクリア</a>
         {% else %}
             <p>まだ落とし物は登録されていません。</p>
+            {% if session.get('is_admin') %}
             <a href="{{ url_for('item_new') }}" class="button">最初の落とし物を登録する</a>
+            {% endif %}
         {% endif %}
     </div>
 {% endif %}

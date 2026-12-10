@@ -1,0 +1,8 @@
+{# 削除ボタン（管理者用の一覧・詳細で共通）。item を受け取って使う。
+   押すと確認ダイアログを出し、「OK」のときだけ POST で送る。
+   名前に ' や " が入っても壊れないよう、tojson で JavaScript の文字列にしている #}
+<form action="{{ url_for('admin_item_delete', item_id=item.id) }}" method="post"
+      class="delete-form"
+      onsubmit='return confirm({{ ("「" ~ item.name ~ "」を本当に削除しますか？\n削除すると元に戻せません。")|tojson }});'>
+    <button type="submit" class="button button-danger">削除</button>
+</form>

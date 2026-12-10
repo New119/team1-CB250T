@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}管理画面{% endblock %}
+
+{% block content %}
+<div class="admin-header">
+    <h1>管理画面</h1>
+    <a href="{{ url_for('item_new') }}" class="button">＋ 落とし物を登録</a>
+</div>
+
+{% if items %}
+    <p class="list-count">{{ items|length }} 件</p>
+
+    <ul class="admin-list">
+        {% for item in items %}
+        <li class="admin-row">
+            {% if item.image %}
+            <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}"
+                 alt="{{ item.name }}の写真" class="admin-row-image" loading="lazy">
+            {% else %}
+            <div class="admin-row-image no-image">写真なし</div>
+            {% endif %}
+
+            <div class="admin-row-body">
+                <span class="status {{ 'status-returned' if item.status == '返却済み' else 'status-kept' }}">
+                    {{ item.status }}
+                </span>
+                <h2><a href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.name }}</a></h2>
+                <p class="admin-row-info">
+                    {{ item.category or "未設定" }} ／ {{ item.place or "場所不明" }} ／ 拾った日：{{ item.found_date or "不明" }}
+                </p>
+                <p class="admin-row-info">登録日時：{{ item.created_at }}</p>
+            </div>
+
+            <div class="admin-row-actions">
+                <a href="{{ url_for('item_detail', item_id=item.id) }}" class="button button-secondary">詳細</a>
+                {% include "admin/_delete_button.html" %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <div class="empty">
+        <p>まだ落とし物は登録されていません。</p>
+        <a href="{{ url_for('item_new') }}" class="button">最初の落とし物を登録する</a>
+    </div>
+{% endif %}
+{% endblock %}

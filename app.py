@@ -8,11 +8,14 @@ import os
 import sqlite3
 import uuid
 
-from flask import Flask, abort, redirect, render_template, request, url_for
+from flask import (Flask, abort, flash, redirect, render_template, request,
+                   session, url_for)
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 写真は 5MB まで
+# ログイン状態（session）を使うための鍵。※ 仮の値。#39（バックエンド）で決め直す
+app.secret_key = "dev-temporary-key"
 
 DATABASE = "lost_and_found.db"
 UPLOAD_FOLDER = os.path.join("static", "uploads")
@@ -154,6 +157,60 @@ def file_too_large(error):
     """写真が 5MB を超えたとき"""
     return render_template("item_form.html", categories=CATEGORIES,
                            errors=["写真は 5MB 以下にしてください。"]), 413
+
+
+# =====================================================================
+# ※ ここから下は、管理者画面（#38 フロントエンド）を確認するための「仮」の処理です。
+#    本当のログイン・削除処理・アクセス制限は #39（バックエンド）で作り直してください。
+#    テンプレート側との約束：
+#      ・URL の名前 … admin_login / admin_logout / admin_index / admin_item_delete
+#      ・管理者としてログイン中かどうか … session["is_admin"] が True
+#      ・admin/login.html には errors（文字列のリスト）を渡す
+#      ・admin/index.html には items を渡す
+#      ・処理の結果は flash() で伝える（base.html で表示される）
+# =====================================================================
+ADMIN_PASSWORD = "admin"  # ※ 仮のパスワード
+
+
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    """（仮）管理者ログイン"""
+    errors = []
+    if request.method == "POST":
+        if request.form.get("password") == ADMIN_PASSWORD:
+            session["is_admin"] = True
+            flash("管理者としてログインしました。")
+            return redirect(url_for("admin_index"))
+        errors.append("パスワードが違います。")
+    return render_template("admin/login.html", errors=errors)
+
+
+@app.route("/admin/logout")
+def admin_logout():
+    """（仮）管理者ログアウト"""
+    session.pop("is_admin", None)
+    flash("ログアウトしました。")
+    return redirect(url_for("index"))
+
+
+@app.route("/admin")
+def admin_index():
+    """（仮）管理者用の一覧"""
+    if not session.get("is_admin"):
+        return redirect(url_for("admin_login"))
+    conn = get_db()
+    items = conn.execute(
+        "SELECT * FROM items ORDER BY created_at DESC, id DESC"
+    ).fetchall()
+    conn.close()
+    return render_template("admin/index.html", items=items)
+
+
+@app.route("/admin/items/<int:item_id>/delete", methods=["POST"])
+def admin_item_delete(item_id):
+    """（仮）削除ボタンの送り先。まだ削除はせず、メッセージだけ出す"""
+    flash(f"（仮）ID {item_id} の削除ボタンが押されました。実際の削除は #39 で実装します。")
+    return redirect(url_for("admin_index"))
 
 
 if __name__ == "__main__":
