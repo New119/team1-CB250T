@@ -1,0 +1,76 @@
+{# ===== 問い合わせ欄（詳細ページの下に表示） =====
+   app.py から受け取る値
+   ・inquiries   : 見てよい問い合わせのリスト（管理者は全部、利用者は自分が送ったものだけ）
+                   それぞれ id / created_at / messages / notifications を持つ
+                   messages の sender_role は 'inquirer'（問い合わせた人）か 'registrant'（管理者）
+   ・can_inquire : 新しく問い合わせを送れるか（利用者のとき True）
+   送信先：新しい問い合わせ → item_inquiry、返信 → inquiry_reply（どちらも name="message"） #}
+{% set is_admin = session.get('is_admin') %}
+{% set my_role = 'registrant' if is_admin else 'inquirer' %}
+
+<section class="inquiry-section" aria-labelledby="inquiry-title">
+    <h2 id="inquiry-title">問い合わせ</h2>
+
+    {% if is_admin %}
+    <p class="inquiry-help">この落とし物に届いた問い合わせです。持ち主かどうか確認して、受け取り方法を返信してください。</p>
+    {% else %}
+    <p class="inquiry-help">
+        自分の物かもしれないと思ったら、管理者に問い合わせてください。<br>
+        やり取りは<strong>あなたと管理者だけ</strong>が見られます。
+    </p>
+    {% endif %}
+
+    {# ----- やり取りの表示 ----- #}
+    {% for thread in inquiries %}
+    {% set unread = thread.notifications | selectattr('is_read', 'equalto', 0) | list %}
+    <div class="inquiry-thread" id="inquiry-{{ thread.id }}">
+        <div class="inquiry-thread-header">
+            <span>問い合わせ #{{ thread.id }}</span>
+            {% if unread %}<span class="inquiry-new">新着 {{ unread|length }}</span>{% endif %}
+            <span class="inquiry-date">{{ thread.created_at }}</span>
+        </div>
+
+        <ul class="message-list">
+            {% for m in thread.messages %}
+            {% set mine = m.sender_role == my_role %}
+            <li class="message {{ 'message-mine' if mine else 'message-other' }}">
+                <span class="message-sender">
+                    {% if mine %}あなた{% elif m.sender_role == 'registrant' %}管理者{% else %}問い合わせた人{% endif %}
+                </span>
+                <p class="message-body">{{ m.message }}</p>
+                <span class="message-date">{{ m.created_at }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <form action="{{ url_for('inquiry_reply', inquiry_id=thread.id) }}" method="post" class="inquiry-form">
+            <label for="reply-{{ thread.id }}" class="visually-hidden">返信内容</label>
+            <textarea id="reply-{{ thread.id }}" name="message" rows="2" maxlength="2000" required
+                      placeholder="返信を入力"></textarea>
+            <button type="submit" class="button">返信する</button>
+        </form>
+    </div>
+    {% else %}
+        {% if is_admin %}
+        <p class="inquiry-empty">まだ問い合わせはありません。</p>
+        {% endif %}
+    {% endfor %}
+
+    {# ----- 新しい問い合わせ（利用者だけ） ----- #}
+    {% if can_inquire %}
+    <form action="{{ url_for('item_inquiry', item_id=item.id) }}" method="post" class="inquiry-new-form">
+        <label for="inquiry-message">
+            {{ '別の内容で問い合わせる' if inquiries else '問い合わせる' }}
+            <span class="required">必須</span>
+        </label>
+        <textarea id="inquiry-message" name="message" rows="4" maxlength="2000" required
+                  placeholder="例：中に〇〇が入っていれば自分の物です。受け取りたいです。"></textarea>
+        <p class="form-note">
+            ※ 持ち主だと分かる特徴（中身・傷・名前の書いてある場所など）を書くと確認がスムーズです。2000 文字まで。<br>
+            ※ 電話番号や住所などの個人情報は書かないでください。<br>
+            ※ 返信はこのページで確認できます。送信したときと同じブラウザで開いてください。
+        </p>
+        <button type="submit" class="submit-button">問い合わせを送る</button>
+    </form>
+    {% endif %}
+</section>

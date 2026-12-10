@@ -8,6 +8,24 @@
     <a href="{{ url_for('item_new') }}" class="button">＋ 落とし物を登録</a>
 </div>
 
+{# 問い合わせの未読通知（app.py から notifications を受け取る） #}
+{% if notifications %}
+<section class="notice-box" aria-labelledby="notice-title">
+    <h2 id="notice-title">
+        新しい問い合わせ <span class="notice-count">{{ notifications|length }}</span>
+    </h2>
+    <ul class="notice-list">
+        {% for n in notifications %}
+        <li>
+            <a href="{{ url_for('item_detail', item_id=n.item_id) }}#inquiry-{{ n.inquiry_id }}">{{ n.message }}</a>
+            <span class="notice-date">{{ n.created_at }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+    <p class="notice-help">クリックすると落とし物の詳細ページでやり取りを確認・返信できます。</p>
+</section>
+{% endif %}
+
 {% if items %}
     <p class="list-count">{{ items|length }} 件</p>
 
