@@ -30,13 +30,30 @@ def get_db():
 
 @app.route("/")
 def index():
-    """トップページ：新しい落とし物から順に一覧を表示する"""
+    """トップページ：キーワードで検索し、新しい落とし物から順に一覧を表示する"""
+    # URL の ?q=... から検索キーワードを取得する
+    keyword = request.args.get("q", "").strip()
+
+    # キーワードがある場合だけ、名前・特徴・場所を部分一致で検索する
+    sql = "SELECT * FROM items"
+    params = []
+    if keyword:
+        sql += " WHERE name LIKE ? OR description LIKE ? OR place LIKE ?"
+        search_keyword = f"%{keyword}%"
+        params.extend([search_keyword, search_keyword, search_keyword])
+
+    # 検索時も通常一覧時も、新しい登録が先になるようにする
+    sql += " ORDER BY created_at DESC, id DESC"
+
     conn = get_db()
-    items = conn.execute(
-        "SELECT * FROM items ORDER BY created_at DESC, id DESC"
-    ).fetchall()
-    conn.close()
-    return render_template("index.html", items=items)
+    try:
+        # SQL の値は ? にバインドし、文字列連結による SQL インジェクションを防ぐ
+        items = conn.execute(sql, params).fetchall()
+    finally:
+        conn.close()
+
+    # keyword も渡しておくと、検索フォームに入力値を表示できる
+    return render_template("index.html", items=items, keyword=keyword)
 
 
 def allowed_file(file):
