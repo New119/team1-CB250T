@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}ページが見つかりません | 落とし物マッチング{% endblock %}
+
+{% block content %}
+<h1>ページが見つかりません</h1>
+<p>お探しの落とし物は存在しないか、削除された可能性があります。</p>
+<p><a href="{{ url_for('index') }}" class="back-link">← 一覧へ戻る</a></p>
+{% endblock %}
