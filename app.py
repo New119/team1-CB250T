@@ -29,6 +29,7 @@ UPLOAD_FOLDER = os.path.join("static", "uploads")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}  # 許可する拡張子
 CATEGORIES = ["財布", "スマホ・電子機器", "鍵", "文房具", "教科書・ノート",
               "衣類", "傘", "水筒", "カード・定期券", "その他"]
+STATUSES = ["保管中", "返却済み"]  # 落とし物の状態（schema.sql の status と合わせる）
 
 # 管理者パスワードはソースコードに書かず、環境変数から読み込む。
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
@@ -54,17 +55,39 @@ def admin_required(view):
 
 @app.route("/")
 def index():
-    """トップページ：キーワードで検索し、新しい落とし物から順に一覧を表示する"""
-    # URL の ?q=... から検索キーワードを取得する
-    keyword = request.args.get("q", "").strip()
+    """トップページ：キーワード・カテゴリー・状態で絞り込み、新しい落とし物から順に一覧を表示する
 
-    # キーワードがある場合だけ、名前・特徴・場所を部分一致で検索する
-    sql = "SELECT * FROM items"
+    例）/?q=財布&category=財布&status=保管中
+    """
+    # URL の ?q=...&category=...&status=... から検索条件を取得する
+    keyword = request.args.get("q", "").strip()
+    category = request.args.get("category", "")
+    status = request.args.get("status", "")
+
+    # 決められた値以外（空・存在しないカテゴリーなど）は「指定なし」として扱う
+    if category not in CATEGORIES:
+        category = ""
+    if status not in STATUSES:
+        status = ""
+
+    # 指定された条件だけを WHERE に AND でつなげていく
+    conditions = []
     params = []
     if keyword:
-        sql += " WHERE (name LIKE ? OR description LIKE ? OR place LIKE ?)"
+        # 名前・特徴・場所を部分一致で検索する
+        conditions.append("(name LIKE ? OR description LIKE ? OR place LIKE ?)")
         search_keyword = f"%{keyword}%"
         params.extend([search_keyword, search_keyword, search_keyword])
+    if category:
+        conditions.append("category = ?")
+        params.append(category)
+    if status:
+        conditions.append("status = ?")
+        params.append(status)
+
+    sql = "SELECT * FROM items"
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
 
     # 検索時も通常一覧時も、新しい登録が先になるようにする
     sql += " ORDER BY created_at DESC, id DESC"
@@ -76,8 +99,16 @@ def index():
     finally:
         conn.close()
 
-    # keyword も渡しておくと、検索フォームに入力値を表示できる
-    return render_template("index.html", items=items, keyword=keyword)
+    # 選択肢と選んだ値も渡しておくと、画面で選択中を表示できる
+    return render_template(
+        "index.html",
+        items=items,
+        keyword=keyword,
+        categories=CATEGORIES,
+        statuses=STATUSES,
+        selected_category=category,
+        selected_status=status,
+    )
 
 
 def get_item(item_id):
