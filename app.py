@@ -209,7 +209,7 @@ def admin_login():
             errors.append(
                 "管理者パスワードが未設定です。環境変数 ADMIN_PASSWORD を設定してください。"
             )
-        elif secrets.compare_digest(submitted_password, ADMIN_PASSWORD):
+        elif secrets.compare_digest(submitted_password.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8")):
             # 古いセッション値を破棄してからログイン状態を設定する
             session.clear()
             session["is_admin"] = True
