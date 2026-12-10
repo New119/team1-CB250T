@@ -63,7 +63,10 @@
 ├── requirements.txt  # 必要な Python ライブラリ
 ├── templates/        # HTML ファイル
 │   ├── base.html     #   全ページ共通のレイアウト
-│   └── index.html    #   トップページ（落とし物一覧）
+│   ├── index.html    #   トップページ（落とし物一覧）
+│   ├── item_form.html   # 落とし物の登録フォーム
+│   ├── item_detail.html # 落とし物の詳細
+│   └── 404.html      #   見つからないときのページ
 └── static/
     └── css/
         └── style.css # デザイン

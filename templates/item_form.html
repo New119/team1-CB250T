@@ -1,29 +1,113 @@
 {% extends "base.html" %}
 
+{% block title %}落とし物登録{% endblock %}
+
 {% block content %}
-{# ※ 動作確認用の仮フォームです。見た目は #10（フロントエンド）で作り直してください。
-   ・部品の name（name / category / place / found_date / description / image）は app.py とそろえること
-   ・エラーは errors（文字列のリスト）、入力済みの値は form で渡しています #}
-<h1>落とし物を登録（仮）</h1>
 
-{% for e in errors %}
-    <p style="color:red">{{ e }}</p>
-{% endfor %}
-
-<form method="post" enctype="multipart/form-data">
-    <p>名前（必須） <input type="text" name="name" value="{{ form.name if form }}"></p>
-    <p>カテゴリー（必須）
-        <select name="category">
-            <option value="">選んでください</option>
-            {% for c in categories %}
-                <option {% if form and form.category == c %}selected{% endif %}>{{ c }}</option>
-            {% endfor %}
-        </select>
+{# app.py から受け取る値
+   ・categories : カテゴリーの一覧
+   ・errors     : エラーメッセージ（文字列のリスト）
+   ・form       : エラーで戻ってきたときの、入力済みの値 #}
+<section class="form-section">
+    <h1>落とし物登録</h1>
+    <p class="form-description">
+        拾った落とし物の情報を入力してください。
     </p>
-    <p>場所 <input type="text" name="place" value="{{ form.place if form }}"></p>
-    <p>拾った日 <input type="date" name="found_date" value="{{ form.found_date if form }}"></p>
-    <p>特徴 <textarea name="description">{{ form.description if form }}</textarea></p>
-    <p>写真（必須） <input type="file" name="image" accept="image/*"></p>
-    <button type="submit">登録</button>
-</form>
+
+    {% if errors %}
+    <div class="error-box" role="alert">
+        <p class="error-title">入力内容を確認してください。</p>
+        <ul>
+            {% for e in errors %}
+            <li>{{ e }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data"
+          class="item-form">
+
+        <div class="form-group">
+            <label for="name">
+                落とし物の名前 <span class="required">必須</span>
+            </label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="例：黒色の筆箱"
+                value="{{ form.name if form }}"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="category">
+                カテゴリー <span class="required">必須</span>
+            </label>
+            <select id="category" name="category" required>
+                <option value="">選択してください</option>
+                {% for c in categories %}
+                <option value="{{ c }}" {% if form and form.category == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="place">発見場所</label>
+            <input
+                type="text"
+                id="place"
+                name="place"
+                placeholder="例：2階の廊下"
+                value="{{ form.place if form }}"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="found_date">発見日</label>
+            <input
+                type="date"
+                id="found_date"
+                name="found_date"
+                value="{{ form.found_date if form }}"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="description">特徴</label>
+            <textarea
+                id="description"
+                name="description"
+                rows="4"
+                placeholder="色や形などの特徴を入力してください"
+            >{{ form.description if form }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="image">
+                写真 <span class="required">必須</span>
+            </label>
+            <input
+                type="file"
+                id="image"
+                name="image"
+                accept="image/*"
+                required
+            >
+            <p class="form-note">png / jpg / gif / webp、5MB まで</p>
+        </div>
+
+        <p class="form-note">
+            ※「必須」と表示されている項目は入力してください。
+        </p>
+
+        <button type="submit" class="submit-button">
+            登録する
+        </button>
+
+    </form>
+</section>
+
 {% endblock %}
