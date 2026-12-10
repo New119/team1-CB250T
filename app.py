@@ -44,7 +44,6 @@ def get_db():
     return conn
 
 
-
 def ensure_inquiry_tables(conn):
     """問い合わせ機能のテーブルを作成する（既存 DB にも安全に追加できる）"""
     conn.executescript(
@@ -330,22 +329,23 @@ def item_inquiry(item_id):
 @app.route("/inquiries/<int:inquiry_id>/reply", methods=["POST"])
 def inquiry_reply(inquiry_id):
     """問い合わせスレッドに返信する。管理者か問い合わせ本人だけが返信できる"""
-    message = request.form.get("message", "").strip()
-    if not message:
-        flash("返信内容を入力してください。")
-        return redirect(request.referrer or url_for("index"))
-    if len(message) > 2000:
-        flash("返信は 2000 文字以内で入力してください。")
-        return redirect(request.referrer or url_for("index"))
-
     conn = get_db()
     try:
         inquiry, sender_role = get_authorized_inquiry(conn, inquiry_id)
         if inquiry is None:
             abort(404)
 
+        item_id = inquiry["item_id"]
+        message = request.form.get("message", "").strip()
+        if not message:
+            flash("返信内容を入力してください。")
+            return redirect(url_for("item_detail", item_id=item_id))
+        if len(message) > 2000:
+            flash("返信は 2000 文字以内で入力してください。")
+            return redirect(url_for("item_detail", item_id=item_id))
+
         item = conn.execute(
-            "SELECT name FROM items WHERE id = ?", (inquiry["item_id"],)
+            "SELECT name FROM items WHERE id = ?", (item_id,)
         ).fetchone()
         if item is None:
             abort(404)
@@ -368,7 +368,6 @@ def inquiry_reply(inquiry_id):
                VALUES (?, ?, ?)""",
             (inquiry_id, recipient_role, notification_text),
         )
-        item_id = inquiry["item_id"]
         conn.commit()
     finally:
         conn.close()
