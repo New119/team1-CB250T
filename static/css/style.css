@@ -30,6 +30,39 @@ body {
     padding: 0 16px;
 }
 
+/* ===== 共通ボタン ===== */
+.button {
+    display: inline-block;
+    padding: 10px 18px;
+    background-color: #2c7be5;
+    color: #fff;
+    border-radius: 6px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.button:hover {
+    background-color: #1a68d1;
+}
+
+/* ===== 落とし物一覧 ===== */
+.list-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.list-header h1 {
+    margin: 0;
+}
+
+.list-count {
+    color: #777;
+    margin: 16px 0 0;
+}
+
 /* ===== 落とし物カード ===== */
 .item-list {
     list-style: none;
@@ -40,19 +73,94 @@ body {
 }
 
 .item-card {
+    display: flex;
+    flex-direction: column;
     background-color: #fff;
     border-radius: 8px;
-    padding: 16px;
+    overflow: hidden;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 }
 
+.item-card-image {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background-color: #e9edf2;
+}
+
+.no-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 14px;
+}
+
+.item-card-body {
+    padding: 14px 16px 16px;
+}
+
 .item-card h2 {
-    margin-top: 0;
+    margin: 8px 0;
     font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.item-card-info {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.item-card-info dt {
+    color: #888;
+}
+
+.item-card-info dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 状態バッジ */
+.status {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.status-kept {
+    background-color: #e3f0ff;
+    color: #1a68d1;
+}
+
+.status-returned {
+    background-color: #e6f4ea;
+    color: #1e7e34;
 }
 
 .empty {
+    margin-top: 24px;
+    padding: 40px 16px;
+    background-color: #fff;
+    border-radius: 8px;
+    text-align: center;
     color: #888;
+}
+
+/* スマホ幅：カードを1列にする */
+@media (max-width: 520px) {
+    .item-list {
+        grid-template-columns: 1fr;
+    }
+
+    .list-header .button {
+        width: 100%;
+        text-align: center;
+    }
 }
 
 /* ===== フッター ===== */
