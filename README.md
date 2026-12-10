@@ -18,7 +18,7 @@
 | 名前 | 説明 |
 | --- | --- |
 | [Flask](https://flask.palletsprojects.com/) | Python で Web アプリを作るためのライブラリ（Python 3.10 以上） |
-| Jinja2 | HTML の中で `{{ }` や `{% %}` を使って Python の値を表示する仕組み（Flask に付属） |
+| Jinja2 | HTML の中で `{{ }}` や `{% %}` を使って Python の値を表示する仕組み（Flask に付属） |
 | SQLite | データベース。Python に標準で入っているので追加インストール不要 |
 | Git / GitHub | ソースコードの共有・issue での作業管理 |
 
@@ -57,19 +57,23 @@
 
 ```
 .
-├── app.py            # アプリ本体（URLごとの処理を書く）
-├── init_db.py        # データベースを作るスクリプト
-├── schema.sql        # テーブルの定義
-├── requirements.txt  # 必要な Python ライブラリ
-├── templates/        # HTML ファイル
-│   ├── base.html     #   全ページ共通のレイアウト
-│   ├── index.html    #   トップページ（落とし物一覧）
-│   ├── item_form.html   # 落とし物の登録フォーム
-│   ├── item_detail.html # 落とし物の詳細
-│   └── 404.html      #   見つからないときのページ
+├── app.py                # アプリ本体（URLごとの処理を書く）
+├── init_db.py            # データベースを作るスクリプト
+├── schema.sql            # テーブルの定義
+├── requirements.txt      # 必要な Python ライブラリ
+├── templates/
+│   ├── base.html         # 全ページ共通のレイアウト
+│   ├── index.html        # 受け取る側の一覧・検索
+│   ├── item_form.html    # 管理者用の登録フォーム
+│   ├── item_detail.html  # 落とし物の詳細
+│   ├── 404.html          # 見つからないときのページ
+│   └── admin/
+│       ├── login.html    # 管理者ログイン
+│       ├── index.html    # 管理者用一覧
+│       └── _delete_button.html # 削除ボタン
 └── static/
     └── css/
-        └── style.css # デザイン
+        └── style.css     # デザイン
 ```
 
 ## 環境構築（最初の1回だけ）
