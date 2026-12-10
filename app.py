@@ -8,7 +8,7 @@ import os
 import sqlite3
 import uuid
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, abort, redirect, render_template, request, url_for
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
@@ -37,6 +37,31 @@ def index():
     ).fetchall()
     conn.close()
     return render_template("index.html", items=items)
+
+
+def get_item(item_id):
+    """id を指定して落とし物を1件取り出す（見つからなければ None）"""
+    conn = get_db()
+    item = conn.execute(
+        "SELECT * FROM items WHERE id = ?", (item_id,)
+    ).fetchone()
+    conn.close()
+    return item
+
+
+@app.route("/items/<int:item_id>")
+def item_detail(item_id):
+    """落とし物の詳細ページ"""
+    item = get_item(item_id)
+    if item is None:
+        abort(404)  # 存在しない id → 404 ページ
+    return render_template("item_detail.html", item=item)
+
+
+@app.errorhandler(404)
+def page_not_found(error):
+    """ページや落とし物が見つからないとき"""
+    return render_template("404.html"), 404
 
 
 def allowed_file(file):
