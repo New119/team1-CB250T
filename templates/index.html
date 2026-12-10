@@ -35,11 +35,9 @@
     <div class="search-controls">
         <select id="category" name="category" class="search-input">
             <option value="">すべてのカテゴリー</option>
-            {% for category in [
-                "財布", "スマホ・電子機器", "鍵", "文房具",
-                "教科書・ノート", "衣類", "傘", "水筒",
-                "カード・定期券", "その他"
-            ] %}
+
+            {% for category in categories %}
+            
             <option value="{{ category }}"
                 {% if selected_category == category %}selected{% endif %}>
                 {{ category }}
