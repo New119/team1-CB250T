@@ -25,6 +25,10 @@
     {% else %}
     <header class="header">
         <a href="{{ url_for('index') }}" class="logo">落とし物マッチング</a>
+        {# ※ 仮のリンクです。未読数バッジの見た目は #20（フロントエンド）で作ってください #}
+        <nav class="nav">
+            <a href="{{ url_for('mypage') }}">マイページ{% if unread_count %}（未読 {{ unread_count }}）{% endif %}</a>
+        </nav>
     </header>
     {% endif %}
 
