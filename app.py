@@ -38,7 +38,7 @@ def index():
     sql = "SELECT * FROM items"
     params = []
     if keyword:
-        sql += " WHERE name LIKE ? OR description LIKE ? OR place LIKE ?"
+        sql += " WHERE (name LIKE ? OR description LIKE ? OR place LIKE ?)"
         search_keyword = f"%{keyword}%"
         params.extend([search_keyword, search_keyword, search_keyword])
 
