@@ -60,10 +60,56 @@ body {
     background-color: #1a68d1;
 }
 
-/* ===== 落とし物一覧 ===== */
+/* ===== 落とし物一覧・検索 ===== */
 .list-count {
     color: #777;
     margin: 16px 0 0;
+}
+
+.search-form {
+    margin: 20px 0;
+    padding: 18px;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.search-label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.search-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.search-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #cbd2dc;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #2c7be5;
+    box-shadow: 0 0 0 2px rgba(44, 123, 229, 0.15);
+}
+
+.search-button {
+    border: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.search-reset {
+    color: #2c7be5;
+    white-space: nowrap;
 }
 
 /* ===== 落とし物カード ===== */
@@ -222,10 +268,18 @@ body {
     color: #888;
 }
 
-/* スマホ幅：カードを1列にする */
+/* スマホ幅：カードと検索フォームを調整する */
 @media (max-width: 520px) {
     .item-list {
         grid-template-columns: 1fr;
+    }
+
+    .search-controls {
+        flex-wrap: wrap;
+    }
+
+    .search-input {
+        flex-basis: 100%;
     }
 }
 
