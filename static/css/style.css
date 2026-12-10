@@ -61,3 +61,60 @@ body {
     color: #888;
     padding: 24px;
 }
+
+/* ===== 落とし物の詳細 ===== */
+.item-card h2 a {
+    color: #2c7be5;
+    text-decoration: none;
+}
+
+.item-card h2 a:hover {
+    text-decoration: underline;
+}
+
+.back-link {
+    color: #2c7be5;
+    text-decoration: none;
+}
+
+.item-detail {
+    background-color: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.item-detail h1 {
+    margin-top: 0;
+}
+
+.item-detail-image {
+    display: block;
+    max-width: 100%;
+    max-height: 400px;
+    margin-bottom: 16px;
+    border-radius: 8px;
+}
+
+.item-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.item-detail-table th,
+.item-detail-table td {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e3e6ea;
+    vertical-align: top;
+}
+
+.item-detail-table th {
+    width: 8em;
+    color: #666;
+    font-weight: normal;
+}
+
+.multiline {
+    white-space: pre-wrap;
+}

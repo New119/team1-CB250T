@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.name }} | 落とし物マッチング{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('index') }}" class="back-link">&larr; 一覧へ戻る</a></p>
+
+<article class="item-detail">
+    <h1>{{ item.name }}</h1>
+
+    <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}"
+         alt="{{ item.name }}の写真" class="item-detail-image">
+
+    {# 本人確認に使えるよう、特徴は「公開してよい範囲」で登録してもらう前提（#3 の確認事項） #}
+    <table class="item-detail-table">
+        <tr><th>カテゴリー</th><td>{{ item.category or "未設定" }}</td></tr>
+        <tr><th>特徴</th><td class="multiline">{{ item.description or "なし" }}</td></tr>
+        <tr><th>拾った場所</th><td>{{ item.place or "不明" }}</td></tr>
+        <tr><th>拾った日</th><td>{{ item.found_date or "不明" }}</td></tr>
+        <tr><th>状態</th><td>{{ item.status }}</td></tr>
+        <tr><th>登録日時</th><td>{{ item.created_at }}</td></tr>
+    </table>
+</article>
+{% endblock %}
