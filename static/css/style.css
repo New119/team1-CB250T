@@ -421,11 +421,41 @@ body {
 
 /* ===== 管理者画面 ===== */
 
-/* 管理者としてログイン中のヘッダー（色を変えて利用者の画面と区別する） */
-.header-admin {
-    background-color: #37474f;
+/* ----- 管理者用の配色（オレンジ基調） -----
+   利用者の画面は青、管理者の画面はオレンジにして、ひと目で区別できるようにする。
+   body に theme-admin が付いているとき（管理者ログイン中）だけ、青い部分をオレンジに上書きする */
+.theme-admin {
+    background-color: #fff8f2;
+}
+
+.theme-admin .header {
+    background-color: #d9480f;
     flex-wrap: wrap;
     gap: 12px;
+}
+
+.theme-admin .button,
+.theme-admin .submit-button {
+    background-color: #d9480f;
+}
+
+.theme-admin .button:hover,
+.theme-admin .submit-button:hover {
+    background-color: #b8390a;
+}
+
+.theme-admin .back-link,
+.theme-admin .detail-link,
+.theme-admin .search-reset {
+    color: #d9480f;
+}
+
+.theme-admin .form-group input:focus,
+.theme-admin .form-group select:focus,
+.theme-admin .form-group textarea:focus,
+.theme-admin .search-input:focus {
+    border-color: #d9480f;
+    box-shadow: 0 0 0 2px rgba(217, 72, 15, 0.15);
 }
 
 .header-title {
@@ -436,8 +466,8 @@ body {
 
 .admin-badge {
     padding: 2px 10px;
-    background-color: #ffca28;
-    color: #37474f;
+    background-color: #fff;
+    color: #d9480f;
     border-radius: 999px;
     font-size: 12px;
     font-weight: bold;
@@ -491,12 +521,25 @@ body {
     background-color: #e3f0ff;
 }
 
-.button-danger {
-    background-color: #d93025;
+.button-danger,
+.theme-admin .button-danger {
+    background-color: #b71c1c;
 }
 
-.button-danger:hover {
-    background-color: #b3261e;
+.button-danger:hover,
+.theme-admin .button-danger:hover {
+    background-color: #8e1515;
+}
+
+/* 管理者画面の「詳細」などの控えめなボタンはグレーにして、オレンジ・赤のボタンと区別する */
+.theme-admin .button-secondary {
+    background-color: #fff;
+    color: #555;
+    border: 1px solid #bbb;
+}
+
+.theme-admin .button-secondary:hover {
+    background-color: #f1f1f1;
 }
 
 .delete-form {
