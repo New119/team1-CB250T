@@ -1,21 +1,46 @@
 {% extends "base.html" %}
 
+{% block title %}落とし物一覧{% endblock %}
+
 {% block content %}
 <h1>落とし物一覧</h1>
 
 {% if items %}
+    <p class="list-count">{{ items|length }} 件</p>
     <ul class="item-list">
         {% for item in items %}
         <li class="item-card">
-            <h2><a href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.name }}</a></h2>
-            <p>カテゴリー：{{ item.category or "未設定" }}</p>
-            <p>場所：{{ item.place or "不明" }}</p>
-            <p>状態：{{ item.status }}</p>
-            <a href="{{ url_for('item_detail', item_id=item.id) }}" class="detail-link">詳細を見る</a>
+            <a href="{{ url_for('item_detail', item_id=item.id) }}" class="item-card-image-link">
+                {% if item.image %}
+                <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}"
+                     alt="{{ item.name }}の写真" class="item-card-image" loading="lazy">
+                {% else %}
+                <div class="item-card-image no-image">写真なし</div>
+                {% endif %}
+            </a>
+
+            <div class="item-card-body">
+                <span class="status {{ 'status-returned' if item.status == '返却済み' else 'status-kept' }}">
+                    {{ item.status }}
+                </span>
+                <h2><a href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.name }}</a></h2>
+                <dl class="item-card-info">
+                    <dt>カテゴリー</dt>
+                    <dd>{{ item.category or "未設定" }}</dd>
+                    <dt>場所</dt>
+                    <dd>{{ item.place or "不明" }}</dd>
+                    <dt>拾った日</dt>
+                    <dd>{{ item.found_date or "不明" }}</dd>
+                </dl>
+                <a href="{{ url_for('item_detail', item_id=item.id) }}" class="detail-link">詳細を見る</a>
+            </div>
         </li>
         {% endfor %}
     </ul>
 {% else %}
-    <p class="empty">まだ落とし物は登録されていません。</p>
+    <div class="empty">
+        <p>まだ落とし物は登録されていません。</p>
+        <a href="{{ url_for('item_new') }}" class="button">最初の落とし物を登録する</a>
+    </div>
 {% endif %}
 {% endblock %}
