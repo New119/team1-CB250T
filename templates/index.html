@@ -3,10 +3,37 @@
 {% block title %}落とし物一覧{% endblock %}
 
 {% block content %}
+{% set search_keyword = keyword|default(request.args.get('q', '')) %}
+
 <h1>落とし物一覧</h1>
 
-{% if items %}
+<form action="{{ url_for('index') }}" method="get" class="search-form" role="search">
+    <label for="search-keyword" class="search-label">キーワードで検索</label>
+    <div class="search-controls">
+        <input
+            type="search"
+            id="search-keyword"
+            name="q"
+            value="{{ search_keyword }}"
+            placeholder="名前・特徴・拾った場所など"
+            class="search-input"
+        >
+        <button type="submit" class="button search-button">検索</button>
+        {% if search_keyword %}
+        <a href="{{ url_for('index') }}" class="search-reset">クリア</a>
+        {% endif %}
+    </div>
+</form>
+
+{% if search_keyword %}
+    <p class="list-count" role="status" aria-live="polite">
+        「{{ search_keyword }}」の検索結果：{{ items|length }} 件
+    </p>
+{% elif items %}
     <p class="list-count">{{ items|length }} 件</p>
+{% endif %}
+
+{% if items %}
     <ul class="item-list">
         {% for item in items %}
         <li class="item-card">
@@ -39,8 +66,13 @@
     </ul>
 {% else %}
     <div class="empty">
-        <p>まだ落とし物は登録されていません。</p>
-        <a href="{{ url_for('item_new') }}" class="button">最初の落とし物を登録する</a>
+        {% if search_keyword %}
+            <p>「{{ search_keyword }}」に一致する落とし物は見つかりませんでした。</p>
+            <a href="{{ url_for('index') }}" class="button">検索条件をクリア</a>
+        {% else %}
+            <p>まだ落とし物は登録されていません。</p>
+            <a href="{{ url_for('item_new') }}" class="button">最初の落とし物を登録する</a>
+        {% endif %}
     </div>
 {% endif %}
 {% endblock %}
