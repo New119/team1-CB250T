@@ -1,46 +1,146 @@
+
 {% extends "base.html" %}
 
 {% block title %}マイページ{% endblock %}
 
 {% block content %}
-{# ※ 動作確認用の仮ページです。見た目は #20（フロントエンド）で作り直してください。
-   ・notifications … 通知（新しい順）。is_read が 0 のものはこのページを開くまで未読だったもの
-       item_id / item_name / item_image / item_place / item_found_date / item_status
-       wanted_category / wanted_keyword / created_at
-   ・wanted_list … 登録した「探している物」（id / category / keyword / created_at） #}
-<h1>マイページ（仮）</h1>
+<div class="mypage-page">
 
-<h2>通知</h2>
-{% if notifications %}
-    <ul>
-        {% for n in notifications %}
-        <li>
-            {% if not n.is_read %}<strong>[新着]</strong>{% endif %}
-            「{{ n.wanted_category }}{% if n.wanted_keyword %}・{{ n.wanted_keyword }}{% endif %}」に
-            似た落とし物が登録されました。あなたの物かどうか、詳細で確認してください。
-            → <a href="{{ url_for('item_detail', item_id=n.item_id) }}">{{ n.item_name }}</a>
-            （{{ n.created_at }}）
-        </li>
-        {% endfor %}
-    </ul>
-{% else %}
-    <p>通知はまだありません。</p>
-{% endif %}
+    <div class="mypage-header">
+        <div>
+            <h1>マイページ</h1>
+            <p>通知と、あなたが探している物を確認できます。</p>
+        </div>
+        <a href="{{ url_for('wanted_new') }}" class="button">
+            ＋ 探している物を登録
+        </a>
+    </div>
 
-<h2>探している物</h2>
-<p><a href="{{ url_for('wanted_new') }}">＋ 探している物を登録</a></p>
-{% if wanted_list %}
-    <ul>
-        {% for w in wanted_list %}
-        <li>
-            {{ w.category }}{% if w.keyword %}・{{ w.keyword }}{% endif %}
-            <form method="post" action="{{ url_for('wanted_delete', wanted_id=w.id) }}" style="display:inline">
-                <button type="submit">登録をやめる</button>
-            </form>
-        </li>
-        {% endfor %}
-    </ul>
-{% else %}
-    <p>まだ登録していません。</p>
-{% endif %}
+    <!-- 通知一覧 -->
+    <section class="mypage-section">
+        <h2>通知</h2>
+        <p class="section-description">
+            あなたが探している物に似た落とし物が登録されると、ここに通知されます。
+        </p>
+
+        {% if notifications %}
+        <ul class="notification-list">
+            {% for n in notifications %}
+            <li class="notification-card{% if not n.is_read %} is-unread{% endif %}">
+
+                <div class="notification-top">
+                    <div>
+                        {% if not n.is_read %}
+                        <span class="notification-badge">新着</span>
+                        {% endif %}
+                        <span class="notification-category">
+                            {{ n.wanted_category }}
+                            {% if n.wanted_keyword %}
+                                ・{{ n.wanted_keyword }}
+                            {% endif %}
+                        </span>
+                    </div>
+                    <time class="notification-date">{{ n.created_at }}</time>
+                </div>
+
+                <p class="notification-message">
+                    探している物に似た落とし物が登録されました。
+                    持ち主が確定したわけではありません。詳細を確認してください。
+                </p>
+
+                <div class="notification-item">
+                    <img
+                        src="{{ url_for('static', filename='uploads/' ~ n.item_image) }}"
+                        alt="{{ n.item_name }}"
+                        class="notification-image"
+                    >
+
+                    <div class="notification-item-info">
+                        <h3>{{ n.item_name }}</h3>
+
+                        {% if n.item_place %}
+                        <p>拾得場所：{{ n.item_place }}</p>
+                        {% endif %}
+
+                        {% if n.item_found_date %}
+                        <p>拾得日：{{ n.item_found_date }}</p>
+                        {% endif %}
+
+                        <p>
+                            状態：
+                            {% if n.item_status == "保管中" %}
+                                <span class="status status-kept">保管中</span>
+                            {% else %}
+                                <span class="status status-returned">返却済み</span>
+                            {% endif %}
+                        </p>
+
+                        <a
+                            href="{{ url_for('item_detail', item_id=n.item_id) }}"
+                            class="detail-link"
+                        >
+                            落とし物の詳細を見る →
+                        </a>
+                    </div>
+                </div>
+
+            </li>
+            {% endfor %}
+        </ul>
+
+        {% else %}
+        <div class="empty mypage-empty">
+            <p>現在、通知はありません。</p>
+            <p>似た落とし物が登録されたら、ここに表示されます。</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- 探している物の一覧 -->
+    <section class="mypage-section">
+        <h2>探している物</h2>
+        <p class="section-description">
+            登録した条件を確認できます。
+        </p>
+
+        {% if wanted_list %}
+        <ul class="wanted-list">
+            {% for w in wanted_list %}
+            <li class="wanted-card">
+                <div class="wanted-info">
+                    <h3>{{ w.category }}</h3>
+
+                    {% if w.keyword %}
+                    <p>キーワード：{{ w.keyword }}</p>
+                    {% else %}
+                    <p>キーワード：指定なし</p>
+                    {% endif %}
+
+                    <p class="wanted-date">登録日：{{ w.created_at }}</p>
+                </div>
+
+                <form
+                    method="post"
+                    action="{{ url_for('wanted_delete', wanted_id=w.id) }}"
+                    class="delete-form"
+                >
+                    <button type="submit" class="button button-danger">
+                        登録をやめる
+                    </button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+
+        {% else %}
+        <div class="empty mypage-empty">
+            <p>まだ「探している物」は登録されていません。</p>
+            <a href="{{ url_for('wanted_new') }}" class="button">
+                探している物を登録する
+            </a>
+        </div>
+        {% endif %}
+    </section>
+
+</div>
 {% endblock %}
