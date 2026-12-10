@@ -67,6 +67,8 @@
 │   ├── item_form.html    # 管理者用の登録フォーム
 │   ├── item_detail.html  # 落とし物の詳細
 │   ├── 404.html          # 見つからないときのページ
+│   ├── wanted_form.html  # 「探している物」の登録（通知の条件）
+│   ├── mypage.html       # マイページ（通知の一覧）
 │   └── admin/
 │       ├── login.html    # 管理者ログイン
 │       ├── index.html    # 管理者用一覧

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}マイページ{% endblock %}
+
+{% block content %}
+{# ※ 動作確認用の仮ページです。見た目は #20（フロントエンド）で作り直してください。
+   ・notifications … 通知（新しい順）。is_read が 0 のものはこのページを開くまで未読だったもの
+       item_id / item_name / item_image / item_place / item_found_date / item_status
+       wanted_category / wanted_keyword / created_at
+   ・wanted_list … 登録した「探している物」（id / category / keyword / created_at） #}
+<h1>マイページ（仮）</h1>
+
+<h2>通知</h2>
+{% if notifications %}
+    <ul>
+        {% for n in notifications %}
+        <li>
+            {% if not n.is_read %}<strong>[新着]</strong>{% endif %}
+            「{{ n.wanted_category }}{% if n.wanted_keyword %}・{{ n.wanted_keyword }}{% endif %}」に
+            似た落とし物が登録されました。あなたの物かどうか、詳細で確認してください。
+            → <a href="{{ url_for('item_detail', item_id=n.item_id) }}">{{ n.item_name }}</a>
+            （{{ n.created_at }}）
+        </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>通知はまだありません。</p>
+{% endif %}
+
+<h2>探している物</h2>
+<p><a href="{{ url_for('wanted_new') }}">＋ 探している物を登録</a></p>
+{% if wanted_list %}
+    <ul>
+        {% for w in wanted_list %}
+        <li>
+            {{ w.category }}{% if w.keyword %}・{{ w.keyword }}{% endif %}
+            <form method="post" action="{{ url_for('wanted_delete', wanted_id=w.id) }}" style="display:inline">
+                <button type="submit">登録をやめる</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>まだ登録していません。</p>
+{% endif %}
+{% endblock %}

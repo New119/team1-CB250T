@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}探している物を登録{% endblock %}
+
+{% block content %}
+{# ※ 動作確認用の仮フォームです。見た目は #20（フロントエンド）で作り直してください。
+   ・部品の name（category / keyword）は app.py とそろえること
+   ・エラーは errors（文字列のリスト）、入力済みの値は form で渡しています #}
+<h1>探している物を登録（仮）</h1>
+<p>似た落とし物が登録されたら、マイページでお知らせします。</p>
+
+{% for e in errors %}
+    <p style="color:red">{{ e }}</p>
+{% endfor %}
+
+<form method="post">
+    <p>カテゴリー（必須）
+        <select name="category">
+            <option value="">選んでください</option>
+            {% for c in categories %}
+                <option {% if form and form.category == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </p>
+    <p>キーワード（任意） <input type="text" name="keyword" maxlength="50"
+        placeholder="例：黒、キーホルダー" value="{{ form.keyword if form }}"></p>
+    <button type="submit">登録</button>
+</form>
+{% endblock %}

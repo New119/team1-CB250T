@@ -10,7 +10,7 @@ import sqlite3
 import uuid
 from functools import wraps
 
-from flask import (Flask, abort, flash, redirect, render_template, request,
+from flask import (Flask, abort, flash, g, redirect, render_template, request,
                    session, url_for)
 from werkzeug.utils import secure_filename
 
@@ -30,6 +30,10 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}  # 許可する拡張
 CATEGORIES = ["財布", "スマホ・電子機器", "鍵", "文房具", "教科書・ノート",
               "衣類", "傘", "水筒", "カード・定期券", "その他"]
 STATUSES = ["保管中", "返却済み"]  # 落とし物の状態（schema.sql の status と合わせる）
+
+# 通知の受け取り手を見分けるための Cookie（ログイン機能ができるまでの仮の仕組み）
+OWNER_COOKIE = "owner_token"
+OWNER_COOKIE_MAX_AGE = 60 * 60 * 24 * 180  # 180日
 
 # 管理者パスワードはソースコードに書かず、環境変数から読み込む。
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
@@ -195,11 +199,13 @@ def item_new():
     # データベースに保存する（値は ? で渡す → SQLインジェクション対策）
     conn = get_db()
     try:
-        conn.execute(
+        cursor = conn.execute(
             """INSERT INTO items (name, category, place, found_date, description, image)
                VALUES (?, ?, ?, ?, ?, ?)""",
             (name, category, place, found_date, description, image),
         )
+        # 条件が合う「探している物」を登録した人へ通知を作る
+        create_notifications(conn, cursor.lastrowid)
         conn.commit()  # ← これを忘れると保存されない！
     finally:
         conn.close()
@@ -280,6 +286,8 @@ def admin_item_delete(item_id):
     """管理者専用の削除。存在しない ID は 404 を返す"""
     conn = get_db()
     try:
+        # 消した落とし物への通知が残ると、通知から 404 ページへ飛んでしまうので一緒に消す
+        conn.execute("DELETE FROM notifications WHERE item_id = ?", (item_id,))
         cursor = conn.execute(
             "DELETE FROM items WHERE id = ?", (item_id,)
         )
@@ -293,6 +301,184 @@ def admin_item_delete(item_id):
     # 画像ファイルの削除は親 Issue #37 で運用方針が未決定のため、ここでは行わない。
     flash("落とし物を削除しました。")
     return redirect(url_for("admin_index"))
+
+
+# =====================================================================
+# 通知（PBI-06）
+# 流れ：
+#   1. 利用者が「探している物」（カテゴリー＋キーワード）を登録する … /wanted/new
+#   2. 管理者が落とし物を登録すると、条件が合う「探している物」ごとに通知を作る
+#   3. 利用者はマイページ（/mypage）で通知を確認する。開いた時点で既読になる
+# 利用者の見分け方：
+#   ログイン機能（PBI-09）が無いため、ブラウザの Cookie「owner_token」で見分ける。
+#   同じブラウザなら、次に開いたときも自分の通知だけが見える。
+# テンプレートとの約束：
+#   ・全ページ … unread_count（未読の通知の数）を使える
+#   ・wanted_form.html … categories, errors, form を渡す
+#   ・mypage.html … notifications（新しい順。is_read で未読か分かる）, wanted_list を渡す
+# =====================================================================
+
+def get_owner_token():
+    """このブラウザの owner_token を返す（まだ無ければ None）"""
+    return request.cookies.get(OWNER_COOKIE)
+
+
+def get_or_create_owner_token():
+    """owner_token を返す。無ければ新しく作り、レスポンスで Cookie に保存する"""
+    token = get_owner_token()
+    if token is None:
+        token = secrets.token_urlsafe(32)  # 他人に推測されないランダムな文字列
+        g.new_owner_token = token
+    return token
+
+
+@app.after_request
+def save_owner_token(response):
+    """新しく作った owner_token を Cookie に保存する"""
+    token = g.pop("new_owner_token", None)
+    if token:
+        response.set_cookie(OWNER_COOKIE, token, max_age=OWNER_COOKIE_MAX_AGE,
+                            httponly=True, samesite="Lax")
+    return response
+
+
+def create_notifications(conn, item_id):
+    """落とし物（item_id）に条件が合う「探している物」へ通知を作る
+
+    条件：カテゴリーが同じ かつ キーワードが「名前・特徴・場所」のどれかに含まれる
+          （キーワードが空ならカテゴリーが同じだけでOK）
+    """
+    conn.execute(
+        """INSERT INTO notifications (wanted_id, item_id)
+           SELECT w.id, i.id
+             FROM wanted AS w
+             JOIN items AS i ON i.category = w.category
+            WHERE i.id = ?
+              AND (w.keyword = ''
+                   OR instr(i.name, w.keyword) > 0
+                   OR instr(IFNULL(i.description, ''), w.keyword) > 0
+                   OR instr(IFNULL(i.place, ''), w.keyword) > 0)""",
+        (item_id,),
+    )
+
+
+@app.context_processor
+def inject_unread_count():
+    """全ページのテンプレートで unread_count（未読の通知の数）を使えるようにする"""
+    token = get_owner_token()
+    if token is None:
+        return {"unread_count": 0}
+    conn = get_db()
+    try:
+        count = conn.execute(
+            """SELECT COUNT(*) FROM notifications AS n
+                 JOIN wanted AS w ON w.id = n.wanted_id
+                WHERE w.owner_token = ? AND n.is_read = 0""",
+            (token,),
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    return {"unread_count": count}
+
+
+@app.route("/wanted/new", methods=["GET", "POST"])
+def wanted_new():
+    """「探している物」の登録（似た落とし物が登録されたら通知する）"""
+    if request.method == "GET":
+        return render_template("wanted_form.html", categories=CATEGORIES)
+
+    category = request.form.get("category", "")
+    keyword = request.form.get("keyword", "").strip()
+
+    errors = []
+    if category not in CATEGORIES:
+        errors.append("カテゴリーを選んでください。")
+    if len(keyword) > 50:
+        errors.append("キーワードは 50 文字以内にしてください。")
+
+    if errors:
+        return render_template("wanted_form.html", categories=CATEGORIES,
+                               errors=errors, form=request.form), 400
+
+    token = get_or_create_owner_token()
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT INTO wanted (owner_token, category, keyword) VALUES (?, ?, ?)",
+            (token, category, keyword),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("探している物を登録しました。似た落とし物が登録されたらマイページでお知らせします。")
+    return redirect(url_for("mypage"))
+
+
+@app.route("/mypage")
+def mypage():
+    """マイページ：通知の一覧と、登録した「探している物」を表示する。表示した通知は既読にする"""
+    token = get_owner_token()
+    notifications = []
+    wanted_list = []
+    if token is not None:
+        conn = get_db()
+        try:
+            # 既読にする前に取り出すので、テンプレートでは is_read = 0 を「新着」として表示できる
+            notifications = conn.execute(
+                """SELECT n.id, n.is_read, n.created_at,
+                          w.category AS wanted_category, w.keyword AS wanted_keyword,
+                          i.id AS item_id, i.name AS item_name, i.image AS item_image,
+                          i.place AS item_place, i.found_date AS item_found_date,
+                          i.status AS item_status
+                     FROM notifications AS n
+                     JOIN wanted AS w ON w.id = n.wanted_id
+                     JOIN items AS i ON i.id = n.item_id
+                    WHERE w.owner_token = ?
+                    ORDER BY n.created_at DESC, n.id DESC""",
+                (token,),
+            ).fetchall()
+            wanted_list = conn.execute(
+                """SELECT * FROM wanted WHERE owner_token = ?
+                    ORDER BY created_at DESC, id DESC""",
+                (token,),
+            ).fetchall()
+            # マイページを開いたら、自分の通知をすべて既読にする
+            conn.execute(
+                """UPDATE notifications SET is_read = 1
+                    WHERE is_read = 0
+                      AND wanted_id IN (SELECT id FROM wanted WHERE owner_token = ?)""",
+                (token,),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    # 既読にしたので、このページのヘッダーでは未読数を 0 にする
+    return render_template("mypage.html", notifications=notifications,
+                           wanted_list=wanted_list, unread_count=0)
+
+
+@app.route("/wanted/<int:wanted_id>/delete", methods=["POST"])
+def wanted_delete(wanted_id):
+    """「探している物」の登録をやめる（自分が登録したものだけ消せる）"""
+    token = get_owner_token()
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT id FROM wanted WHERE id = ? AND owner_token = ?",
+            (wanted_id, token),
+        ).fetchone()
+        if row is None:
+            abort(404)  # 存在しない、または他の人の登録
+        conn.execute("DELETE FROM notifications WHERE wanted_id = ?", (wanted_id,))
+        conn.execute("DELETE FROM wanted WHERE id = ?", (wanted_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("探している物の登録をやめました。")
+    return redirect(url_for("mypage"))
 
 
 if __name__ == "__main__":
