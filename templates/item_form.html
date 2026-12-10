@@ -1,15 +1,29 @@
-
 {% extends "base.html" %}
 
 {% block title %}落とし物登録{% endblock %}
 
 {% block content %}
 
+{# app.py から受け取る値
+   ・categories : カテゴリーの一覧
+   ・errors     : エラーメッセージ（文字列のリスト）
+   ・form       : エラーで戻ってきたときの、入力済みの値 #}
 <section class="form-section">
     <h1>落とし物登録</h1>
     <p class="form-description">
         拾った落とし物の情報を入力してください。
     </p>
+
+    {% if errors %}
+    <div class="error-box" role="alert">
+        <p class="error-title">入力内容を確認してください。</p>
+        <ul>
+            {% for e in errors %}
+            <li>{{ e }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
 
     <form method="POST" enctype="multipart/form-data"
           class="item-form">
@@ -23,6 +37,7 @@
                 id="name"
                 name="name"
                 placeholder="例：黒色の筆箱"
+                value="{{ form.name if form }}"
                 required
             >
         </div>
@@ -33,36 +48,30 @@
             </label>
             <select id="category" name="category" required>
                 <option value="">選択してください</option>
-                <option value="財布">財布</option>
-                <option value="スマホ">スマホ</option>
-                <option value="鍵">鍵</option>
-                <option value="文房具">文房具</option>
-                <option value="その他">その他</option>
+                {% for c in categories %}
+                <option value="{{ c }}" {% if form and form.category == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
             </select>
         </div>
 
         <div class="form-group">
-            <label for="place">
-                発見場所 <span class="required">必須</span>
-            </label>
+            <label for="place">発見場所</label>
             <input
                 type="text"
                 id="place"
                 name="place"
                 placeholder="例：2階の廊下"
-                required
+                value="{{ form.place if form }}"
             >
         </div>
 
         <div class="form-group">
-            <label for="found_date">
-                発見日 <span class="required">必須</span>
-            </label>
+            <label for="found_date">発見日</label>
             <input
                 type="date"
                 id="found_date"
                 name="found_date"
-                required
+                value="{{ form.found_date if form }}"
             >
         </div>
 
@@ -73,17 +82,21 @@
                 name="description"
                 rows="4"
                 placeholder="色や形などの特徴を入力してください"
-            ></textarea>
+            >{{ form.description if form }}</textarea>
         </div>
 
         <div class="form-group">
-            <label for="image">写真</label>
+            <label for="image">
+                写真 <span class="required">必須</span>
+            </label>
             <input
                 type="file"
                 id="image"
                 name="image"
                 accept="image/*"
+                required
             >
+            <p class="form-note">png / jpg / gif / webp、5MB まで</p>
         </div>
 
         <p class="form-note">
