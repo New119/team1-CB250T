@@ -4,6 +4,7 @@
     python init_db.py   # 最初の1回だけ（データベースを作る）
     python app.py       # アプリを起動 → http://127.0.0.1:5000
 """
+import hashlib
 import os
 import secrets
 import sqlite3
@@ -42,8 +43,129 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 def get_db():
     """データベースに接続する（結果を辞書のように扱えるようにする）"""
     conn = sqlite3.connect(DATABASE)
+    conn.execute("PRAGMA foreign_keys = ON")
     conn.row_factory = sqlite3.Row
     return conn
+
+
+
+def ensure_inquiry_tables(conn):
+    """既存データベースにも問い合わせ用テーブルを追加する"""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS inquiries (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            inquirer_token_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+        );
+
+        CREATE TABLE IF NOT EXISTS inquiry_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            inquiry_id INTEGER NOT NULL REFERENCES inquiries(id) ON DELETE CASCADE,
+            sender_role TEXT NOT NULL CHECK (sender_role IN ('registrant', 'inquirer')),
+            message TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 2000),
+            created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+        );
+
+        CREATE TABLE IF NOT EXISTS inquiry_notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            inquiry_id INTEGER NOT NULL REFERENCES inquiries(id) ON DELETE CASCADE,
+            recipient_role TEXT NOT NULL CHECK (recipient_role IN ('registrant', 'inquirer')),
+            message TEXT NOT NULL,
+            is_read INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1)),
+            created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_inquiries_item_id
+            ON inquiries(item_id);
+        CREATE INDEX IF NOT EXISTS idx_inquiry_messages_inquiry_id
+            ON inquiry_messages(inquiry_id, id);
+        CREATE INDEX IF NOT EXISTS idx_inquiry_notifications_recipient
+            ON inquiry_notifications(recipient_role, is_read, created_at);
+        """
+    )
+
+
+def hash_owner_token(token):
+    """ブラウザー識別用 owner_token を DB 保存用にハッシュ化する"""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def get_authorized_inquiry(conn, inquiry_id):
+    """管理者または問い合わせを送信したブラウザーかを確認する"""
+    ensure_inquiry_tables(conn)
+    inquiry = conn.execute(
+        "SELECT * FROM inquiries WHERE id = ?", (inquiry_id,)
+    ).fetchone()
+    if inquiry is None:
+        return None, None
+
+    if session.get("is_admin"):
+        return inquiry, "registrant"
+
+    token = get_owner_token()
+    if token and secrets.compare_digest(
+        hash_owner_token(token), inquiry["inquirer_token_hash"]
+    ):
+        return inquiry, "inquirer"
+
+    # 他人の問い合わせは、存在することも分からないように扱う。
+    return None, None
+
+
+def load_item_inquiries(conn, item_id):
+    """詳細ページに表示できる問い合わせだけを読み込み、通知を既読にする"""
+    ensure_inquiry_tables(conn)
+
+    if session.get("is_admin"):
+        inquiries = conn.execute(
+            "SELECT * FROM inquiries WHERE item_id = ? ORDER BY id DESC",
+            (item_id,),
+        ).fetchall()
+        viewer_role = "registrant"
+    else:
+        token = get_owner_token()
+        if not token:
+            return []
+        inquiries = conn.execute(
+            """SELECT * FROM inquiries
+               WHERE item_id = ? AND inquirer_token_hash = ?
+               ORDER BY id DESC""",
+            (item_id, hash_owner_token(token)),
+        ).fetchall()
+        viewer_role = "inquirer"
+
+    threads = []
+    for inquiry in inquiries:
+        messages = conn.execute(
+            """SELECT id, sender_role, message, created_at
+               FROM inquiry_messages
+               WHERE inquiry_id = ? ORDER BY id""",
+            (inquiry["id"],),
+        ).fetchall()
+        notifications = conn.execute(
+            """SELECT id, message, is_read, created_at
+               FROM inquiry_notifications
+               WHERE inquiry_id = ? AND recipient_role = ?
+               ORDER BY id DESC""",
+            (inquiry["id"], viewer_role),
+        ).fetchall()
+
+        threads.append({
+            "id": inquiry["id"],
+            "created_at": inquiry["created_at"],
+            "messages": [dict(row) for row in messages],
+            "notifications": [dict(row) for row in notifications],
+        })
+
+        conn.execute(
+            """UPDATE inquiry_notifications SET is_read = 1
+               WHERE inquiry_id = ? AND recipient_role = ? AND is_read = 0""",
+            (inquiry["id"], viewer_role),
+        )
+
+    return threads
 
 
 def admin_required(view):
@@ -132,7 +254,117 @@ def item_detail(item_id):
     item = get_item(item_id)
     if item is None:
         abort(404)  # 存在しない id → 404 ページ
-    return render_template("item_detail.html", item=item)
+    conn = get_db()
+    try:
+        inquiries = load_item_inquiries(conn, item_id)
+        conn.commit()  # 通知を既読にした結果を保存する
+    finally:
+        conn.close()
+
+    return render_template(
+        "item_detail.html",
+        item=item,
+        inquiries=inquiries,
+        can_inquire=not session.get("is_admin"),
+    )
+
+
+@app.route("/items/<int:item_id>/inquiry", methods=["POST"])
+def item_inquiry(item_id):
+    """落とし物についての問い合わせを作成する"""
+    if session.get("is_admin"):
+        abort(403)
+
+    item = get_item(item_id)
+    if item is None:
+        abort(404)
+
+    message = request.form.get("message", "").strip()
+    if not message:
+        flash("問い合わせ内容を入力してください。")
+        return redirect(url_for("item_detail", item_id=item_id))
+    if len(message) > 2000:
+        flash("問い合わせは 2000 文字以内で入力してください。")
+        return redirect(url_for("item_detail", item_id=item_id))
+
+    # PBI-06 と共通の owner_token を使い、問い合わせ本人をブラウザー単位で識別する。
+    owner_token = get_or_create_owner_token()
+    conn = get_db()
+    try:
+        ensure_inquiry_tables(conn)
+        cursor = conn.execute(
+            "INSERT INTO inquiries (item_id, inquirer_token_hash) VALUES (?, ?)",
+            (item_id, hash_owner_token(owner_token)),
+        )
+        inquiry_id = cursor.lastrowid
+        conn.execute(
+            """INSERT INTO inquiry_messages (inquiry_id, sender_role, message)
+               VALUES (?, 'inquirer', ?)""",
+            (inquiry_id, message),
+        )
+        conn.execute(
+            """INSERT INTO inquiry_notifications
+               (inquiry_id, recipient_role, message)
+               VALUES (?, 'registrant', ?)""",
+            (inquiry_id, f"「{item['name']}」に新しい問い合わせが届きました。"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("問い合わせを送信しました。")
+    return redirect(url_for("item_detail", item_id=item_id))
+
+
+@app.route("/inquiries/<int:inquiry_id>/reply", methods=["POST"])
+def inquiry_reply(inquiry_id):
+    """管理者または問い合わせ本人が返信する"""
+    conn = get_db()
+    try:
+        inquiry, sender_role = get_authorized_inquiry(conn, inquiry_id)
+        if inquiry is None:
+            abort(404)
+
+        item_id = inquiry["item_id"]
+        message = request.form.get("message", "").strip()
+        if not message:
+            flash("返信内容を入力してください。")
+            return redirect(url_for("item_detail", item_id=item_id))
+        if len(message) > 2000:
+            flash("返信は 2000 文字以内で入力してください。")
+            return redirect(url_for("item_detail", item_id=item_id))
+
+        item = conn.execute(
+            "SELECT name FROM items WHERE id = ?", (item_id,)
+        ).fetchone()
+        if item is None:
+            abort(404)
+
+        recipient_role = (
+            "inquirer" if sender_role == "registrant" else "registrant"
+        )
+        conn.execute(
+            """INSERT INTO inquiry_messages (inquiry_id, sender_role, message)
+               VALUES (?, ?, ?)""",
+            (inquiry_id, sender_role, message),
+        )
+        notification_text = (
+            f"「{item['name']}」に新しい返信が届きました。"
+            if recipient_role == "inquirer"
+            else f"「{item['name']}」に新しいメッセージが届きました。"
+        )
+        conn.execute(
+            """INSERT INTO inquiry_notifications
+               (inquiry_id, recipient_role, message)
+               VALUES (?, ?, ?)""",
+            (inquiry_id, recipient_role, notification_text),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("返信を送信しました。")
+    return redirect(url_for("item_detail", item_id=item_id))
 
 
 @app.errorhandler(404)
@@ -272,12 +504,26 @@ def admin_index():
     """管理者用の落とし物一覧"""
     conn = get_db()
     try:
+        ensure_inquiry_tables(conn)
         items = conn.execute(
             "SELECT * FROM items ORDER BY created_at DESC, id DESC"
         ).fetchall()
+        inquiry_notifications = conn.execute(
+            """SELECT n.id, n.inquiry_id, n.message, n.created_at,
+                      i.item_id, items.name AS item_name
+               FROM inquiry_notifications AS n
+               JOIN inquiries AS i ON i.id = n.inquiry_id
+               JOIN items ON items.id = i.item_id
+               WHERE n.recipient_role = 'registrant' AND n.is_read = 0
+               ORDER BY n.id DESC LIMIT 20"""
+        ).fetchall()
     finally:
         conn.close()
-    return render_template("admin/index.html", items=items)
+    return render_template(
+        "admin/index.html",
+        items=items,
+        inquiry_notifications=inquiry_notifications,
+    )
 
 
 @app.route("/admin/items/<int:item_id>/delete", methods=["POST"])

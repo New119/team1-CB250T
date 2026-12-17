@@ -1,3 +1,8 @@
+-- 問い合わせ関連テーブルを先に削除する
+DROP TABLE IF EXISTS inquiry_notifications;
+DROP TABLE IF EXISTS inquiry_messages;
+DROP TABLE IF EXISTS inquiries;
+
 -- 落とし物テーブル
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS wanted;
@@ -34,3 +39,35 @@ CREATE TABLE notifications (
     is_read     INTEGER NOT NULL DEFAULT 0, -- 0: 未読 / 1: 既読
     created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+-- 問い合わせスレッド。問い合わせたブラウザーの owner_token ハッシュを保存する。
+CREATE TABLE inquiries (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id             INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    inquirer_token_hash TEXT NOT NULL,
+    created_at          TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+-- 問い合わせ本文と返信
+CREATE TABLE inquiry_messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    inquiry_id  INTEGER NOT NULL REFERENCES inquiries(id) ON DELETE CASCADE,
+    sender_role TEXT NOT NULL CHECK (sender_role IN ('registrant', 'inquirer')),
+    message     TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 2000),
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+-- 問い合わせ・返信の相手側通知。PBI-06 の「探している物」通知テーブルとは分ける。
+CREATE TABLE inquiry_notifications (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    inquiry_id     INTEGER NOT NULL REFERENCES inquiries(id) ON DELETE CASCADE,
+    recipient_role TEXT NOT NULL CHECK (recipient_role IN ('registrant', 'inquirer')),
+    message        TEXT NOT NULL,
+    is_read        INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1)),
+    created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE INDEX idx_inquiries_item_id ON inquiries(item_id);
+CREATE INDEX idx_inquiry_messages_inquiry_id ON inquiry_messages(inquiry_id, id);
+CREATE INDEX idx_inquiry_notifications_recipient
+    ON inquiry_notifications(recipient_role, is_read, created_at);
