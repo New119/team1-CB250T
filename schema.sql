@@ -17,6 +17,7 @@ CREATE TABLE items (
     description TEXT,                       -- 詳細・特徴
     image       TEXT NOT NULL,              -- 写真のファイル名（必須）
     status      TEXT NOT NULL DEFAULT '保管中', -- 保管中 / 返却済み
+    registrant_token_hash TEXT,             -- 登録ブラウザーの owner_token ハッシュ
     created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 

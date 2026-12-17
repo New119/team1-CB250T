@@ -168,6 +168,31 @@ def load_item_inquiries(conn, item_id):
     return threads
 
 
+
+def ensure_item_owner_column(conn):
+    """既存DBに登録者識別用のハッシュ列を追加する（データは初期化しない）"""
+    columns = {
+        row["name"] for row in conn.execute("PRAGMA table_info(items)").fetchall()
+    }
+    if "registrant_token_hash" not in columns:
+        conn.execute("ALTER TABLE items ADD COLUMN registrant_token_hash TEXT")
+        conn.commit()
+
+
+def is_item_registrant(item):
+    """現在のブラウザーが落とし物の登録者か確認する"""
+    registrant_hash = item["registrant_token_hash"]
+    if registrant_hash is None:
+        # 既存DBの更新前データには所有者情報がないため、管理者だけを例外的に許可する。
+        return bool(session.get("is_admin"))
+
+    token = get_owner_token()
+    return bool(
+        token
+        and secrets.compare_digest(hash_owner_token(token), registrant_hash)
+    )
+
+
 def admin_required(view):
     """管理者以外が管理機能へアクセスすることを防ぐデコレーター"""
     @wraps(view)
@@ -241,6 +266,7 @@ def get_item(item_id):
     """id を指定して落とし物を1件取り出す（見つからなければ None）"""
     conn = get_db()
     try:
+        ensure_item_owner_column(conn)
         return conn.execute(
             "SELECT * FROM items WHERE id = ?", (item_id,)
         ).fetchone()
@@ -266,6 +292,8 @@ def item_detail(item_id):
         item=item,
         inquiries=inquiries,
         can_inquire=not session.get("is_admin"),
+        can_update_status=is_item_registrant(item),
+        statuses=STATUSES,
     )
 
 
@@ -313,6 +341,57 @@ def item_inquiry(item_id):
         conn.close()
 
     flash("問い合わせを送信しました。")
+    return redirect(url_for("item_detail", item_id=item_id))
+
+
+@app.route("/items/<int:item_id>/status", methods=["POST"])
+def item_status_update(item_id):
+    """落とし物の登録者だけが返却状況を更新する"""
+    requested_status = request.form.get("status", "")
+    if requested_status not in STATUSES:
+        flash("指定された返却状況は選択できません。")
+        return redirect(url_for("item_detail", item_id=item_id))
+
+    conn = get_db()
+    try:
+        ensure_item_owner_column(conn)
+        item = conn.execute(
+            "SELECT id, name, status, registrant_token_hash FROM items WHERE id = ?",
+            (item_id,),
+        ).fetchone()
+        if item is None:
+            abort(404)
+
+        if not is_item_registrant(item):
+            abort(403)
+
+        current_status = item["status"]
+        if current_status == requested_status:
+            flash("返却状況に変更はありません。")
+            return redirect(url_for("item_detail", item_id=item_id))
+
+        conn.execute(
+            "UPDATE items SET status = ? WHERE id = ?",
+            (requested_status, item_id),
+        )
+
+        # 「保管中」から「返却済み」へ変わったときだけ、各問い合わせ本人へ通知する。
+        if requested_status == "返却済み":
+            ensure_inquiry_tables(conn)
+            conn.execute(
+                """INSERT INTO inquiry_notifications
+                   (inquiry_id, recipient_role, message)
+                   SELECT id, 'inquirer', ?
+                     FROM inquiries
+                    WHERE item_id = ?""",
+                (f"「{item['name']}」が返却済みになりました。", item_id),
+            )
+
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("返却状況を更新しました。")
     return redirect(url_for("item_detail", item_id=item_id))
 
 
@@ -428,13 +507,19 @@ def item_new():
     # チェックを全部通ったら写真を保存
     image = save_image(file)
 
+    # 登録したブラウザーを識別する Cookie を発行し、ハッシュだけをDBへ保存する。
+    registrant_token = get_or_create_owner_token()
+
     # データベースに保存する（値は ? で渡す → SQLインジェクション対策）
     conn = get_db()
     try:
+        ensure_item_owner_column(conn)
         cursor = conn.execute(
-            """INSERT INTO items (name, category, place, found_date, description, image)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            (name, category, place, found_date, description, image),
+            """INSERT INTO items
+               (name, category, place, found_date, description, image, registrant_token_hash)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (name, category, place, found_date, description, image,
+             hash_owner_token(registrant_token)),
         )
         # 条件が合う「探している物」を登録した人へ通知を作る
         create_notifications(conn, cursor.lastrowid)
