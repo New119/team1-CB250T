@@ -868,3 +868,22 @@ body {
         align-items: stretch;
     }
 }
+
+/* 返却状況の表示 */
+.status-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.status-stored {
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.status-returned {
+    background-color: #d4edda;
+    color: #155724;
+}
