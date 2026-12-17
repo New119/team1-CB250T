@@ -44,4 +44,26 @@
 </article>
 
 {% include "_inquiry.html" %}
+
+<div class="status-update-section">
+    <h2>返却状況の変更</h2>
+    <p>落とし物の返却状況を確認・変更できます。</p>
+
+    <form class="status-update-form">
+        <label for="item-status">返却状況</label>
+        <select id="item-status" name="status">
+            <option value="保管中" {% if item.status == "保管中" %}selected{% endif %}>
+                保管中
+            </option>
+            <option value="返却済み" {% if item.status == "返却済み" %}selected{% endif %}>
+                返却済み
+            </option>
+        </select>
+
+        <button type="button" class="button" disabled>
+            状態変更（準備中）
+        </button>
+    </form>
+</div>
+
 {% endblock %}
