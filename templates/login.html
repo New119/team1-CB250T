@@ -1,0 +1,54 @@
+
+{% extends "base.html" %}
+
+{% block title %}ログイン{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <h1>ログイン</h1>
+    <p>登録した指定IDとパスワードを入力してください。</p>
+
+    {% if errors %}
+    <div class="error-box" role="alert">
+        {% for error in errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for('login') }}" method="post" class="auth-form">
+        <div class="form-group">
+            <label for="user_id">指定ID</label>
+            <input
+                type="text"
+                id="user_id"
+                name="user_id"
+                value="{{ form.user_id|default('') }}"
+                placeholder="指定IDを入力してください"
+                required
+                maxlength="50"
+                autocomplete="username"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="password">パスワード</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="パスワードを入力してください"
+                required
+                autocomplete="current-password"
+            >
+        </div>
+
+        <button type="submit" class="button">ログイン</button>
+    </form>
+
+    <p class="auth-link">
+        アカウントをお持ちでない方は
+        <a href="{{ url_for('register') }}">新規登録</a>
+    </p>
+</div>
+{% endblock %}
