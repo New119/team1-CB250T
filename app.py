@@ -6,13 +6,16 @@
 """
 import hashlib
 import os
+import re
 import secrets
 import sqlite3
 import uuid
 from functools import wraps
+from urllib.parse import urlparse
 
 from flask import (Flask, abort, flash, g, redirect, render_template, request,
                    session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
@@ -38,6 +41,13 @@ OWNER_COOKIE_MAX_AGE = 60 * 60 * 24 * 180  # 180日
 
 # 管理者パスワードはソースコードに書かず、環境変数から読み込む。
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+
+# 利用者の ID は「学籍番号」。形式（桁数など）を変えるときはここだけ直す
+#   ※ 学校の学籍番号の桁数が決まったら、{5,10} を {7} のように合わせる
+USER_ID_LABEL = "学籍番号"
+USER_ID_PATTERN = re.compile(r"[0-9]{5,10}")
+USER_ID_RULE = "半角数字 5〜10 桁"
+PASSWORD_MIN_LENGTH = 8
 
 
 def get_db():
@@ -193,6 +203,210 @@ def is_item_registrant(item):
     )
 
 
+# =====================================================================
+# 利用者の新規登録・ログイン（PBI-09 本人確認）
+#   ・users テーブル … 学籍番号（login_id、重複不可）・パスワードのハッシュ・owner_token
+#   ・ログイン中は session["user_id"] に users.id を入れる
+#   ・ログインが必要なページは @login_required を付ける
+#     （探している物の登録・削除、マイページ、問い合わせの送信）
+#   ・管理者ログイン（ADMIN_PASSWORD）とは別の仕組み
+# テンプレートとの約束：
+#   ・全ページ … current_user（ログイン中なら {"login_id": ...}、未ログインなら None）
+#   ・register.html / login.html … errors, form, next, id_label, id_rule を渡す
+# =====================================================================
+
+def ensure_users_table(conn):
+    """利用者テーブルを作成する（既存 DB にも安全に追加できる）"""
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS users (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            login_id      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password_hash TEXT NOT NULL,
+            owner_token   TEXT NOT NULL UNIQUE,
+            created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+        )"""
+    )
+
+
+def get_current_user():
+    """ログイン中の利用者（users の行）を返す。ログインしていなければ None"""
+    if "current_user" in g:
+        return g.current_user
+    user = None
+    user_id = session.get("user_id")
+    if user_id is not None:
+        conn = get_db()
+        try:
+            ensure_users_table(conn)
+            user = conn.execute(
+                "SELECT * FROM users WHERE id = ?", (user_id,)
+            ).fetchone()
+        finally:
+            conn.close()
+        if user is None:
+            session.pop("user_id", None)  # 消えた利用者のログイン状態は捨てる
+    g.current_user = user
+    return user
+
+
+def safe_next_url(target):
+    """ログイン後に戻る先。自分のサイト内のパスだけを許可する（外部サイトへの転送を防ぐ）"""
+    if not target:
+        return None
+    parsed = urlparse(target)
+    if parsed.scheme or parsed.netloc:
+        # 完全な URL（Referer など）は、同じサイトのものだけパス部分を使う
+        if parsed.netloc != request.host:
+            return None
+    path = parsed.path or "/"
+    if not path.startswith("/") or path.startswith("//") or "\\" in path:
+        return None
+    return path + (f"?{parsed.query}" if parsed.query else "")
+
+
+def login_required(view):
+    """ログインしていない利用者をログイン画面へ案内するデコレーター"""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if get_current_user() is None:
+            # GET はそのページへ、POST（フォーム送信）は送信元のページへ、ログイン後に戻す
+            if request.method == "GET":
+                next_url = request.full_path.rstrip("?")
+            else:
+                next_url = safe_next_url(request.referrer)
+            flash("この機能を使うにはログインしてください。")
+            return redirect(url_for("login", next=next_url))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def validate_login_id(login_id):
+    """学籍番号の入力チェック。問題があればエラーメッセージを返す"""
+    if login_id == "":
+        return f"{USER_ID_LABEL}を入力してください。"
+    if not USER_ID_PATTERN.fullmatch(login_id):
+        return f"{USER_ID_LABEL}は{USER_ID_RULE}で入力してください。"
+    return None
+
+
+def id_hint():
+    """画面に表示する ID の名前とルール"""
+    return {"id_label": USER_ID_LABEL, "id_rule": USER_ID_RULE}
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    """利用者の新規登録（学籍番号 ＋ パスワード）"""
+    next_url = safe_next_url(request.values.get("next"))
+    if get_current_user() is not None:
+        return redirect(next_url or url_for("index"))
+    if request.method == "GET":
+        return render_template("register.html", next=next_url, **id_hint())
+
+    login_id = request.form.get("login_id", "").strip()
+    password = request.form.get("password", "")
+    password_confirm = request.form.get("password_confirm", "")
+
+    errors = []
+    id_error = validate_login_id(login_id)
+    if id_error:
+        errors.append(id_error)
+    if len(password) < PASSWORD_MIN_LENGTH:
+        errors.append(f"パスワードは {PASSWORD_MIN_LENGTH} 文字以上で入力してください。")
+    elif password != password_confirm:
+        errors.append("確認用のパスワードが一致しません。")
+
+    user_id = None
+    if not errors:
+        conn = get_db()
+        try:
+            ensure_users_table(conn)
+            # このブラウザで使っていた owner_token があれば引き継ぐ
+            # （ログイン前に登録した「探している物」や問い合わせを、そのまま使えるようにする）
+            cookie_token = request.cookies.get(OWNER_COOKIE)
+            adopt_cookie = bool(cookie_token) and conn.execute(
+                "SELECT 1 FROM users WHERE owner_token = ?", (cookie_token,)
+            ).fetchone() is None
+            owner_token = cookie_token if adopt_cookie else secrets.token_urlsafe(32)
+            try:
+                cursor = conn.execute(
+                    """INSERT INTO users (login_id, password_hash, owner_token)
+                       VALUES (?, ?, ?)""",
+                    (login_id, generate_password_hash(password), owner_token),
+                )
+                conn.commit()
+                user_id = cursor.lastrowid
+            except sqlite3.IntegrityError:
+                errors.append(f"この{USER_ID_LABEL}はすでに登録されています。")
+        finally:
+            conn.close()
+
+    if errors:
+        # パスワードは画面に戻さない
+        return render_template("register.html", errors=errors,
+                               form={"login_id": login_id}, next=next_url,
+                               **id_hint()), 400
+
+    if adopt_cookie:
+        g.clear_owner_cookie = True
+    session["user_id"] = user_id
+    g.pop("current_user", None)
+    flash("登録しました。ログインしています。")
+    return redirect(next_url or url_for("index"))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """利用者のログイン"""
+    next_url = safe_next_url(request.values.get("next"))
+    if get_current_user() is not None:
+        return redirect(next_url or url_for("index"))
+    if request.method == "GET":
+        return render_template("login.html", next=next_url, **id_hint())
+
+    login_id = request.form.get("login_id", "").strip()
+    password = request.form.get("password", "")
+
+    errors = []
+    if login_id == "":
+        errors.append(f"{USER_ID_LABEL}を入力してください。")
+    if password == "":
+        errors.append("パスワードを入力してください。")
+
+    user = None
+    if not errors:
+        conn = get_db()
+        try:
+            ensure_users_table(conn)
+            user = conn.execute(
+                "SELECT * FROM users WHERE login_id = ?", (login_id,)
+            ).fetchone()
+        finally:
+            conn.close()
+        # 学籍番号が無いのか、パスワードが違うのかは区別せずに伝える（登録の有無を知られないように）
+        if user is None or not check_password_hash(user["password_hash"], password):
+            errors.append(f"{USER_ID_LABEL}またはパスワードが違います。")
+
+    if errors:
+        return render_template("login.html", errors=errors,
+                               form={"login_id": login_id}, next=next_url,
+                               **id_hint()), 400
+
+    session["user_id"] = user["id"]
+    g.pop("current_user", None)
+    flash("ログインしました。")
+    return redirect(next_url or url_for("index"))
+
+
+@app.route("/logout")
+def logout():
+    """利用者のログアウト（管理者のログイン状態には触れない）"""
+    session.pop("user_id", None)
+    g.pop("current_user", None)
+    flash("ログアウトしました。")
+    return redirect(url_for("index"))
+
+
 def admin_required(view):
     """管理者以外が管理機能へアクセスすることを防ぐデコレーター"""
     @wraps(view)
@@ -298,6 +512,7 @@ def item_detail(item_id):
 
 
 @app.route("/items/<int:item_id>/inquiry", methods=["POST"])
+@login_required
 def item_inquiry(item_id):
     """落とし物についての問い合わせを作成する"""
     if session.get("is_admin"):
@@ -650,7 +865,15 @@ def admin_item_delete(item_id):
 # =====================================================================
 
 def get_owner_token():
-    """このブラウザの owner_token を返す（まだ無ければ None）"""
+    """本人を見分ける owner_token を返す（まだ無ければ None）
+
+    ログイン中（PBI-09）は利用者ごとの owner_token を返すので、
+    別の端末からログインしても同じ「探している物」「問い合わせ」が見える。
+    ログインしていないときは、これまでどおりブラウザの Cookie の値を返す。
+    """
+    user = get_current_user()
+    if user is not None:
+        return user["owner_token"]
     return request.cookies.get(OWNER_COOKIE)
 
 
@@ -666,6 +889,9 @@ def get_or_create_owner_token():
 @app.after_request
 def save_owner_token(response):
     """新しく作った owner_token を Cookie に保存する"""
+    if g.pop("clear_owner_cookie", False):
+        # 新規登録でアカウントに引き継いだ Cookie は消す（ログアウト後に他人から見えないように）
+        response.delete_cookie(OWNER_COOKIE)
     token = g.pop("new_owner_token", None)
     if token:
         response.set_cookie(OWNER_COOKIE, token, max_age=OWNER_COOKIE_MAX_AGE,
@@ -695,10 +921,13 @@ def create_notifications(conn, item_id):
 
 @app.context_processor
 def inject_unread_count():
-    """全ページのテンプレートで unread_count（未読の通知の数）を使えるようにする"""
+    """全ページのテンプレートで unread_count（未読の通知の数）と current_user を使えるようにする"""
+    user = get_current_user()
+    # テンプレートには ID だけを渡す（パスワードのハッシュや owner_token は渡さない）
+    current_user = {"login_id": user["login_id"]} if user else None
     token = get_owner_token()
     if token is None:
-        return {"unread_count": 0}
+        return {"unread_count": 0, "current_user": current_user}
     conn = get_db()
     try:
         count = conn.execute(
@@ -709,10 +938,11 @@ def inject_unread_count():
         ).fetchone()[0]
     finally:
         conn.close()
-    return {"unread_count": count}
+    return {"unread_count": count, "current_user": current_user}
 
 
 @app.route("/wanted/new", methods=["GET", "POST"])
+@login_required
 def wanted_new():
     """「探している物」の登録（似た落とし物が登録されたら通知する）"""
     if request.method == "GET":
@@ -747,6 +977,7 @@ def wanted_new():
 
 
 @app.route("/mypage")
+@login_required
 def mypage():
     """マイページ：通知の一覧と、登録した「探している物」を表示する。表示した通知は既読にする"""
     token = get_owner_token()
@@ -791,6 +1022,7 @@ def mypage():
 
 
 @app.route("/wanted/<int:wanted_id>/delete", methods=["POST"])
+@login_required
 def wanted_delete(wanted_id):
     """「探している物」の登録をやめる（自分が登録したものだけ消せる）"""
     token = get_owner_token()

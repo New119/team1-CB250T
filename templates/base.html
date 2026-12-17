@@ -25,9 +25,15 @@
     {% else %}
     <header class="header">
         <a href="{{ url_for('index') }}" class="logo">落とし物マッチング</a>
-        {# ※ 仮のリンクです。未読数バッジの見た目は #20（フロントエンド）で作ってください #}
+        {# ※ 仮のリンクです。未読数バッジの見た目は #20、ログイン状態の表示切替は #26（フロントエンド）で作ってください #}
         <nav class="nav">
+            {% if current_user %}
             <a href="{{ url_for('mypage') }}">マイページ{% if unread_count %}（未読 {{ unread_count }}）{% endif %}</a>
+            <a href="{{ url_for('logout') }}">ログアウト</a>
+            {% else %}
+            <a href="{{ url_for('login') }}">ログイン</a>
+            <a href="{{ url_for('register') }}">新規登録</a>
+            {% endif %}
         </nav>
     </header>
     {% endif %}

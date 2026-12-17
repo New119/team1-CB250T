@@ -7,6 +7,7 @@ DROP TABLE IF EXISTS inquiries;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS wanted;
 DROP TABLE IF EXISTS items;
+DROP TABLE IF EXISTS users;
 
 CREATE TABLE items (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,3 +73,13 @@ CREATE INDEX idx_inquiries_item_id ON inquiries(item_id);
 CREATE INDEX idx_inquiry_messages_inquiry_id ON inquiry_messages(inquiry_id, id);
 CREATE INDEX idx_inquiry_notifications_recipient
     ON inquiry_notifications(recipient_role, is_read, created_at);
+
+-- 利用者（PBI-09 本人確認）。ID は学籍番号（重複不可）。パスワードはハッシュだけを保存する。
+-- owner_token … 「探している物」「問い合わせ」などで本人を見分ける値。ログイン中はこれを使う
+CREATE TABLE users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    login_id      TEXT NOT NULL UNIQUE COLLATE NOCASE, -- 学籍番号
+    password_hash TEXT NOT NULL,
+    owner_token   TEXT NOT NULL UNIQUE,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
