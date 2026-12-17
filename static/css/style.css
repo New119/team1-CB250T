@@ -922,3 +922,106 @@ body {
     cursor: not-allowed;
     opacity: 0.7;
 }
+
+
+/* 本人確認：ログイン・新規登録画面 */
+.auth-container {
+    max-width: 450px;
+    margin: 40px auto;
+    padding: 30px;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.auth-container h1 {
+    margin-top: 0;
+    text-align: center;
+}
+
+.auth-container > p {
+    text-align: center;
+    color: #666;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 25px;
+}
+
+.auth-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.auth-form label {
+    font-weight: bold;
+}
+
+.auth-form input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 16px;
+}
+
+.auth-form button {
+    width: 100%;
+    margin-top: 5px;
+}
+
+.auth-link {
+    margin-top: 25px;
+    text-align: center;
+}
+
+.auth-link a {
+    color: #2563eb;
+    font-weight: bold;
+}
+
+.error-box {
+    margin-top: 20px;
+    padding: 10px 15px;
+    background-color: #fff0f0;
+    border: 1px solid #e0a0a0;
+    border-radius: 6px;
+    color: #a00000;
+}
+
+.login-user {
+    font-size: 14px;
+    color: #fff; /* 青いヘッダーの上でも読めるように白にする */
+}
+
+/* ヘッダーのメニュー：ボタンが増えても崩れないように並べる */
+.header .nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.header .nav a {
+    white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+    .header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .header .nav a {
+        padding: 5px 10px;
+        font-size: 14px;
+    }
+}
+

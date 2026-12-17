@@ -3,51 +3,70 @@
 {% block title %}新規登録{% endblock %}
 
 {% block content %}
-{# ※ 動作確認用の仮の画面です。見た目は #26（フロントエンド）で作り直してください。
-   app.py から受け取る値：errors（文字列のリスト）、form（入力済みの値）、next（ログイン後に戻るページ）、
-   id_label（"学籍番号"）、id_rule（"半角数字 5〜10 桁" など）
-   部品の name：login_id / password / password_confirm #}
-<section class="form-section">
+{# app.py から受け取る値：errors（文字列のリスト）、form（入力済みの値）、next（登録後に戻るページ）、
+   id_label（"学籍番号"）、id_rule（"半角数字 5〜10 桁" など） #}
+<div class="auth-container">
     <h1>新規登録</h1>
-    <p class="form-description">学校の利用者として登録すると、「探している物」の通知や問い合わせが使えます。</p>
+    <p>アカウントを作成して、落とし物マッチングを利用しましょう。</p>
 
     {% if errors %}
     <div class="error-box" role="alert">
-        <ul>
-            {% for e in errors %}
-            <li>{{ e }}</li>
-            {% endfor %}
-        </ul>
+        {% for error in errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
     </div>
     {% endif %}
 
-    <form method="post" class="item-form">
+    <form action="{{ url_for('register') }}" method="post" class="auth-form">
+        {# 登録後に元のページへ戻るため #}
         {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
         <div class="form-group">
-            <label for="login_id">{{ id_label }} <span class="required">必須</span></label>
-            <input type="text" id="login_id" name="login_id" value="{{ form.login_id if form }}"
-                   inputmode="numeric" autocomplete="username" placeholder="{{ id_rule }}" required>
+            <label for="login_id">{{ id_label }}</label>
+            <input
+                type="text"
+                id="login_id"
+                name="login_id"
+                value="{{ form.login_id if form }}"
+                placeholder="{{ id_rule }}"
+                inputmode="numeric"
+                required
+                autocomplete="username"
+            >
+            <p class="form-note">{{ id_rule }}で入力してください。{{ id_label }}はほかの利用者には公開されません。</p>
         </div>
 
         <div class="form-group">
-            <label for="password">パスワード <span class="required">必須</span></label>
-            <input type="password" id="password" name="password"
-                   autocomplete="new-password" required>
+            <label for="password">パスワード</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="8 文字以上"
+                required
+                minlength="8"
+                autocomplete="new-password"
+            >
         </div>
 
         <div class="form-group">
-            <label for="password_confirm">パスワード（確認） <span class="required">必須</span></label>
-            <input type="password" id="password_confirm" name="password_confirm"
-                   autocomplete="new-password" required>
-            <p class="form-note">8 文字以上。{{ id_label }}はほかの利用者には公開されません。</p>
+            <label for="password_confirm">パスワード（確認）</label>
+            <input
+                type="password"
+                id="password_confirm"
+                name="password_confirm"
+                placeholder="もう一度入力してください"
+                required
+                autocomplete="new-password"
+            >
         </div>
 
-        <button type="submit" class="submit-button">登録する</button>
+        <button type="submit" class="button">新規登録</button>
     </form>
 
-    <p class="form-back">
-        登録済みの方は <a href="{{ url_for('login', next=next) }}">ログイン</a>
+    <p class="auth-link">
+        すでにアカウントをお持ちの方は
+        <a href="{{ url_for('login', next=next) }}">ログイン</a>
     </p>
-</section>
+</div>
 {% endblock %}
