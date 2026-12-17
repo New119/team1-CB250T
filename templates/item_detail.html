@@ -18,7 +18,18 @@
         <tr><th>拾った場所</th><td>{{ item.place or "不明" }}</td></tr>
         <tr><th>拾った日</th><td>{{ item.found_date or "不明" }}</td></tr>
         <tr><th>特徴</th><td class="description">{{ item.description or "なし" }}</td></tr>
-        <tr><th>状態</th><td>{{ item.status }}</td></tr>
+       <tr>
+    <th>状態</th>
+    <td>
+        {% if item.status == "保管中" %}
+            <span class="status-badge status-stored">保管中</span>
+        {% elif item.status == "返却済み" %}
+            <span class="status-badge status-returned">返却済み</span>
+        {% else %}
+            <span class="status-badge">{{ item.status }}</span>
+        {% endif %}
+    </td>
+</tr>
         <tr><th>登録日時</th><td>{{ item.created_at }}</td></tr>
     </table>
 
