@@ -3,6 +3,22 @@
 {% block title %}管理画面{% endblock %}
 
 {% block content %}
+{% if inquiry_notifications %}
+<section class="empty" aria-labelledby="inquiry-notifications-title">
+    <h2 id="inquiry-notifications-title">未読の問い合わせ</h2>
+    <ul>
+        {% for notice in inquiry_notifications %}
+        <li>
+            <a href="{{ url_for('item_detail', item_id=notice.item_id) }}">
+                {{ notice.item_name }}：{{ notice.message }}
+            </a>
+            <small>{{ notice.created_at }}</small>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
 <div class="admin-header">
     <h1>管理画面</h1>
     <a href="{{ url_for('item_new') }}" class="button">＋ 落とし物を登録</a>
