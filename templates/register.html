@@ -1,9 +1,10 @@
-
 {% extends "base.html" %}
 
 {% block title %}新規登録{% endblock %}
 
 {% block content %}
+{# app.py から受け取る値：errors（文字列のリスト）、form（入力済みの値）、next（登録後に戻るページ）、
+   id_label（"学籍番号"）、id_rule（"半角数字 5〜10 桁" など） #}
 <div class="auth-container">
     <h1>新規登録</h1>
     <p>アカウントを作成して、落とし物マッチングを利用しましょう。</p>
@@ -17,18 +18,22 @@
     {% endif %}
 
     <form action="{{ url_for('register') }}" method="post" class="auth-form">
+        {# 登録後に元のページへ戻るため #}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
         <div class="form-group">
-            <label for="user_id">指定ID</label>
+            <label for="login_id">{{ id_label }}</label>
             <input
                 type="text"
-                id="user_id"
-                name="user_id"
-                value="{{ form.user_id|default('') }}"
-                placeholder="指定IDを入力してください"
+                id="login_id"
+                name="login_id"
+                value="{{ form.login_id if form }}"
+                placeholder="{{ id_rule }}"
+                inputmode="numeric"
                 required
-                maxlength="50"
                 autocomplete="username"
             >
+            <p class="form-note">{{ id_rule }}で入力してください。{{ id_label }}はほかの利用者には公開されません。</p>
         </div>
 
         <div class="form-group">
@@ -37,8 +42,9 @@
                 type="password"
                 id="password"
                 name="password"
-                placeholder="パスワードを入力してください"
+                placeholder="8 文字以上"
                 required
+                minlength="8"
                 autocomplete="new-password"
             >
         </div>
@@ -60,7 +66,7 @@
 
     <p class="auth-link">
         すでにアカウントをお持ちの方は
-        <a href="{{ url_for('login') }}">ログイン</a>
+        <a href="{{ url_for('login', next=next) }}">ログイン</a>
     </p>
 </div>
 {% endblock %}

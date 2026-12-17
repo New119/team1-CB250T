@@ -1,12 +1,13 @@
-
 {% extends "base.html" %}
 
 {% block title %}ログイン{% endblock %}
 
 {% block content %}
+{# app.py から受け取る値：errors（文字列のリスト）、form（入力済みの値）、next（ログイン後に戻るページ）、
+   id_label（"学籍番号"）、id_rule（"半角数字 5〜10 桁" など） #}
 <div class="auth-container">
     <h1>ログイン</h1>
-    <p>登録した指定IDとパスワードを入力してください。</p>
+    <p>登録した{{ id_label }}とパスワードを入力してください。</p>
 
     {% if errors %}
     <div class="error-box" role="alert">
@@ -17,16 +18,19 @@
     {% endif %}
 
     <form action="{{ url_for('login') }}" method="post" class="auth-form">
+        {# ログイン後に元のページへ戻るため #}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
         <div class="form-group">
-            <label for="user_id">指定ID</label>
+            <label for="login_id">{{ id_label }}</label>
             <input
                 type="text"
-                id="user_id"
-                name="user_id"
-                value="{{ form.user_id|default('') }}"
-                placeholder="指定IDを入力してください"
+                id="login_id"
+                name="login_id"
+                value="{{ form.login_id if form }}"
+                placeholder="{{ id_rule }}"
+                inputmode="numeric"
                 required
-                maxlength="50"
                 autocomplete="username"
             >
         </div>
@@ -48,7 +52,7 @@
 
     <p class="auth-link">
         アカウントをお持ちでない方は
-        <a href="{{ url_for('register') }}">新規登録</a>
+        <a href="{{ url_for('register', next=next) }}">新規登録</a>
     </p>
 </div>
 {% endblock %}

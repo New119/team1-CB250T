@@ -22,24 +22,23 @@
             <a href="{{ url_for('admin_logout') }}">ログアウト</a>
         </nav>
     </header>
-   
+    {% else %}
+    <header class="header">
+        <a href="{{ url_for('index') }}" class="logo">落とし物マッチング</a>
 
-{% else %}
-<header class="header">
-    <a href="{{ url_for('index') }}" class="logo">落とし物マッチング</a>
-
-    <nav class="nav">
-        {% if session.get('user_id') %}
+        {# ログイン状態で表示を切り替える（current_user は app.py から全ページに渡される） #}
+        <nav class="nav">
+            {% if current_user %}
+            <span class="login-user">{{ current_user.login_id }} さん</span>
             <a href="{{ url_for('mypage') }}">マイページ{% if unread_count %}（未読 {{ unread_count }}）{% endif %}</a>
-            <span class="login-user">{{ session.get('user_id') }} さん</span>
             <a href="{{ url_for('logout') }}">ログアウト</a>
-        {% else %}
-            <a href="{{ url_for('login') }}">ログイン</a>
-            <a href="{{ url_for('register') }}">新規登録</a>
-        {% endif %}
-    </nav>
-</header>
-{% endif %}
+            {% else %}
+            <a href="{{ url_for('login', next=request.full_path if request.endpoint not in ('login', 'register') else None) }}">ログイン</a>
+            <a href="{{ url_for('register', next=request.full_path if request.endpoint not in ('login', 'register') else None) }}">新規登録</a>
+            {% endif %}
+        </nav>
+    </header>
+    {% endif %}
 
     <main class="container">
         {% with messages = get_flashed_messages() %}

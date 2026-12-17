@@ -997,6 +997,31 @@ body {
 
 .login-user {
     font-size: 14px;
-    color: #555;
+    color: #fff; /* 青いヘッダーの上でも読めるように白にする */
+}
+
+/* ヘッダーのメニュー：ボタンが増えても崩れないように並べる */
+.header .nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.header .nav a {
+    white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+    .header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .header .nav a {
+        padding: 5px 10px;
+        font-size: 14px;
+    }
 }
 

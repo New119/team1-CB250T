@@ -57,7 +57,13 @@
     {% endfor %}
 
     {# ----- 新しい問い合わせ（利用者だけ） ----- #}
-    {% if can_inquire %}
+    {% if can_inquire and not current_user %}
+    {# 問い合わせはログインした利用者だけ（PBI-09） #}
+    <p class="inquiry-help">
+        問い合わせるには <a href="{{ url_for('login', next=request.path) }}">ログイン</a>
+        してください（はじめての方は <a href="{{ url_for('register', next=request.path) }}">新規登録</a>）。
+    </p>
+    {% elif can_inquire %}
     <form action="{{ url_for('item_inquiry', item_id=item.id) }}" method="post" class="inquiry-new-form">
         <label for="inquiry-message">
             {{ '別の内容で問い合わせる' if inquiries else '問い合わせる' }}
@@ -68,7 +74,7 @@
         <p class="form-note">
             ※ 持ち主だと分かる特徴（中身・傷・名前の書いてある場所など）を書くと確認がスムーズです。2000 文字まで。<br>
             ※ 電話番号や住所などの個人情報は書かないでください。<br>
-            ※ 返信はこのページで確認できます。送信したときと同じブラウザで開いてください（「探している物」の通知と同じブラウザの情報で、あなたを見分けています）。
+            ※ 返信はこのページで確認できます（同じアカウントでログインすれば、別の端末からでも見られます）。
         </p>
         <button type="submit" class="submit-button">問い合わせを送る</button>
     </form>
